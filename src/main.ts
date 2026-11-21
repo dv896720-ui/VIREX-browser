@@ -18,6 +18,14 @@ import {
 } from "./quick-access";
 import { resolveSmartAddress, type SmartAddressKind } from "./smart-address";
 import { SyncClient, type SyncGroup } from "./sync-client";
+import {
+  loadSettings,
+  getSettings,
+  updateSettings,
+  applySettingsToDOM,
+  subscribeSettings
+} from "./settings-manager";
+import { mountSettingsUI } from "./settings-ui";
 
 type WallpaperId =
   | "ocean-blue"
@@ -44,6 +52,7 @@ type BrowserTab = {
   loadingUrl: string | null;
   canGoBack: boolean;
   canGoForward: boolean;
+  isPinned?: boolean;
   needsRestore?: boolean;
 };
 
@@ -72,6 +81,8 @@ type TabElements = {
   faviconUrl: string | null;
   faviconImage: HTMLImageElement | null;
   title: HTMLSpanElement;
+  close: HTMLButtonElement;
+  pinBadge?: HTMLSpanElement;
 };
 
 type BrowserPageLoad = {
@@ -218,6 +229,7 @@ app.innerHTML = `
       </form>
 
       <div class="toolbar-actions">
+        <button class="nav-button" data-action="palette-shortcut" title="Bảng màu (Color Palette)">🎨</button>
         <button class="nav-button" data-action="bookmark" title="Đánh dấu trang">☆</button>
         <button class="nav-button" data-action="downloads" title="Tải xuống">↓</button>
         <button class="nav-button profile-button" data-action="profile" title="Hồ sơ">D</button>
@@ -226,14 +238,29 @@ app.innerHTML = `
     </nav>
 
     <div class="menu-panel hidden" id="menu-panel" role="menu">
-      <button type="button" data-action="theme" role="menuitem">
-        <span>◐</span> Giao diện tối
-      </button>
       <button type="button" data-action="settings" role="menuitem">
-        <span>⚙</span> Hình nền &amp; giao diện
+        <span>⚙</span> Cài đặt &amp; Giao diện
+      </button>
+      <button type="button" data-action="theme" role="menuitem">
+        <span>◐</span> Đổi giao diện Sáng / Tối
+      </button>
+      <button type="button" data-action="palette-settings" role="menuitem">
+        <span>🎨</span> Bảng màu sắc
+      </button>
+      <button type="button" data-action="elevation-settings" role="menuitem">
+        <span>◬</span> Độ nổi giao diện
+      </button>
+      <button type="button" data-action="glass-settings" role="menuitem">
+        <span>✧</span> Hiệu ứng Liquid Glass
+      </button>
+      <button type="button" data-action="wallpapers" role="menuitem">
+        <span>🖼</span> Hình nền trang chủ
+      </button>
+      <button type="button" data-action="downloads" role="menuitem">
+        <span>↓</span> Quản lý tải xuống
       </button>
       <button type="button" data-action="about" role="menuitem">
-        <span>ⓘ</span> Giới thiệu
+        <span>ⓘ</span> Giới thiệu VIREX V1.1.0
       </button>
     </div>
 
@@ -305,97 +332,101 @@ app.innerHTML = `
       </section>
     </dialog>
 
-    <main class="homepage">
-      <section class="hero">
-        <div class="hero-content">
-          <div class="hero-tag">
-            <span class="status-dot"></span>
-            YOUR SPACE ON THE WEB
-          </div>
+    <div class="browser-viewport" id="browser-viewport">
+      <div class="homepage-scroll-container" id="homepage-scroll-container">
+        <main class="homepage">
+          <section class="hero">
+            <div class="hero-content">
+              <div class="hero-tag">
+                <span class="status-dot"></span>
+                YOUR SPACE ON THE WEB
+              </div>
 
-          <div class="hero-logo">V</div>
-          <h1>Good <span id="greeting">evening</span>.</h1>
-          <p class="hero-subtitle">Mọi hành trình đều bắt đầu từ đây.</p>
+              <div class="hero-logo">V</div>
+              <h1>Good <span id="greeting">evening</span>.</h1>
+              <p class="hero-subtitle">Mọi hành trình đều bắt đầu từ đây.</p>
 
-          <form class="search-box" id="search-form">
-            <span class="search-symbol">⌕</span>
-            <input id="search-input" placeholder="Bạn muốn khám phá điều gì?"
-              autocomplete="off" />
-            <button type="submit" aria-label="Tìm kiếm">→</button>
-          </form>
+              <form class="search-box" id="search-form">
+                <span class="search-symbol">⌕</span>
+                <input id="search-input" placeholder="Bạn muốn khám phá điều gì?"
+                  autocomplete="off" />
+                <button type="submit" aria-label="Tìm kiếm">→</button>
+              </form>
 
-          <div class="search-hint">
-            <span>ENTER</span> để tìm kiếm
-          </div>
-        </div>
-      </section>
-
-      <section class="content-section">
-        <div class="section-heading">
-          <div>
-            <span class="eyebrow">YOUR COLLECTION</span>
-            <h2>Truy cập nhanh</h2>
-          </div>
-          <button class="text-button" data-action="add-favorite">＋ Thêm</button>
-        </div>
-
-        <div class="favorites-grid" id="favorites-grid" aria-label="Phím tắt website"></div>
-        <p class="favorites-empty" id="favorites-empty" hidden>
-          Chưa có phím tắt. Chọn “＋ Thêm” để lưu website yêu thích của bạn.
-        </p>
-      </section>
-
-      <section class="widget-grid">
-        <article class="info-card clock-card">
-          <div class="card-topline">
-            <span class="eyebrow">LOCAL TIME</span>
-            <span class="card-symbol">◷</span>
-          </div>
-          <div class="clock-time" id="clock">--:--</div>
-          <div class="clock-date" id="date">Đang cập nhật...</div>
-          <div class="clock-divider"></div>
-          <div class="clock-footer">
-            <span class="live-dot"></span>
-            Giờ địa phương
-          </div>
-        </article>
-
-        <article class="info-card weather-card">
-          <div class="card-topline">
-            <span class="eyebrow">WEATHER</span>
-            <span class="card-symbol">☼</span>
-          </div>
-          <div class="weather-main">
-            <span class="weather-icon">☁</span>
-            <div>
-              <div class="weather-title">Thời tiết</div>
-              <div class="weather-description">Widget đang chờ kết nối</div>
+              <div class="search-hint">
+                <span>ENTER</span> để tìm kiếm
+              </div>
             </div>
-          </div>
-          <p class="weather-note">Thông tin thời tiết sẽ được bổ sung trong bản cập nhật sau.</p>
-        </article>
+          </section>
 
-        <article class="info-card news-card">
-          <div class="card-topline">
-            <span class="eyebrow">DISCOVER</span>
-            <span class="card-symbol">✧</span>
-          </div>
-          <div class="news-illustration">
-            <span>V</span>
-          </div>
-          <div class="news-title">Khám phá thế giới số</div>
-          <p class="news-description">Một không gian mới, dành riêng cho những điều anh muốn tìm hiểu.</p>
-        </article>
-      </section>
+          <section class="content-section">
+            <div class="section-heading">
+              <div>
+                <span class="eyebrow">YOUR COLLECTION</span>
+                <h2>Truy cập nhanh</h2>
+              </div>
+              <button class="text-button" data-action="add-favorite">＋ Thêm</button>
+            </div>
 
-      <footer class="app-footer">
-        <div class="footer-brand"><span>V</span> VIREX Browser</div>
-        <div>Browse Beyond Limits.</div>
-        <div class="version">V1.0.0 · Preview</div>
-      </footer>
-    </main>
+            <div class="favorites-grid" id="favorites-grid" aria-label="Phím tắt website"></div>
+            <p class="favorites-empty" id="favorites-empty" hidden>
+              Chưa có phím tắt. Chọn “＋ Thêm” để lưu website yêu thích của bạn.
+            </p>
+          </section>
 
-    <main class="browser-content" id="browser-content" hidden aria-label="Trang web"></main>
+          <section class="widget-grid">
+            <article class="info-card clock-card">
+              <div class="card-topline">
+                <span class="eyebrow">LOCAL TIME</span>
+                <span class="card-symbol">◷</span>
+              </div>
+              <div class="clock-time" id="clock">--:--</div>
+              <div class="clock-date" id="date">Đang cập nhật...</div>
+              <div class="clock-divider"></div>
+              <div class="clock-footer">
+                <span class="live-dot"></span>
+                Giờ địa phương
+              </div>
+            </article>
+
+            <article class="info-card weather-card">
+              <div class="card-topline">
+                <span class="eyebrow">WEATHER</span>
+                <span class="card-symbol">☼</span>
+              </div>
+              <div class="weather-main">
+                <span class="weather-icon">☁</span>
+                <div>
+                  <div class="weather-title">Thời tiết</div>
+                  <div class="weather-description">Widget đang chờ kết nối</div>
+                </div>
+              </div>
+              <p class="weather-note">Thông tin thời tiết sẽ được bổ sung trong bản cập nhật sau.</p>
+            </article>
+
+            <article class="info-card news-card">
+              <div class="card-topline">
+                <span class="eyebrow">DISCOVER</span>
+                <span class="card-symbol">✧</span>
+              </div>
+              <div class="news-illustration">
+                <span>V</span>
+              </div>
+              <div class="news-title">Khám phá thế giới số</div>
+              <p class="news-description">Một không gian mới, dành riêng cho những điều anh muốn tìm hiểu.</p>
+            </article>
+          </section>
+
+          <footer class="app-footer">
+            <div class="footer-brand"><span>V</span> VIREX Browser</div>
+            <div>Browse Beyond Limits.</div>
+            <div class="version">V1.1.0 · UI Customization Edition</div>
+          </footer>
+        </main>
+      </div>
+
+      <main class="browser-content" id="browser-content" hidden aria-label="Trang web"></main>
+    </div>
 
     <div class="toast" id="toast"></div>
   </div>
@@ -421,10 +452,29 @@ const quickAccessUrlInput = document.querySelector<HTMLInputElement>("#shortcut-
 const quickAccessError = document.querySelector<HTMLParagraphElement>("#shortcut-form-error")!;
 const favoritesGrid = document.querySelector<HTMLDivElement>("#favorites-grid")!;
 const favoritesEmpty = document.querySelector<HTMLParagraphElement>("#favorites-empty")!;
+const homepageScrollContainer = document.querySelector<HTMLElement>("#homepage-scroll-container")!;
 const homepage = document.querySelector<HTMLElement>(".homepage")!;
 const browserContent = document.querySelector<HTMLElement>("#browser-content")!;
 const toolbar = document.querySelector<HTMLElement>(".toolbar")!;
 const currentWindow = getCurrentWindow();
+
+// Initialize Settings Manager & UI
+const settingsUI = mountSettingsUI(browser, syncClient, showToast, clearBrowsingData);
+const currentSettings = loadSettings();
+applySettingsToDOM(currentSettings, browser);
+subscribeSettings(nextSettings => {
+  applySettingsToDOM(nextSettings, browser);
+});
+
+if (window.matchMedia) {
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+    const s = getSettings();
+    if (s.appearance.themeMode === "system") {
+      applySettingsToDOM(s, browser);
+      updateWallpaperForTheme();
+    }
+  });
+}
 
 tabList.addEventListener("wheel", event => {
   if (
@@ -788,13 +838,21 @@ function renderTabs() {
       close.setAttribute("aria-label", "Đóng tab");
       close.textContent = "×";
 
-      root.append(favicon, title, close);
-      elements = { root, favicon, faviconUrl: null, faviconImage: null, title };
+      const pinBadge = document.createElement("span");
+      pinBadge.className = "tab-pin-indicator";
+      pinBadge.textContent = "📌";
+      pinBadge.hidden = true;
+
+      root.append(favicon, title, close, pinBadge);
+      elements = { root, favicon, faviconUrl: null, faviconImage: null, title, close, pinBadge };
       tabElements.set(tab.id, elements);
     }
 
     elements.root.classList.toggle("active", tab.id === activeTab);
     elements.root.classList.toggle("is-loading", tab.isLoading);
+    elements.root.classList.toggle("is-pinned", Boolean(tab.isPinned));
+    if (elements.pinBadge) elements.pinBadge.hidden = !tab.isPinned;
+    elements.close.hidden = Boolean(tab.isPinned);
     elements.root.setAttribute("role", "tab");
     elements.root.setAttribute("aria-selected", String(tab.id === activeTab));
     elements.root.tabIndex = tab.id === activeTab ? 0 : -1;
@@ -947,8 +1005,11 @@ function closeQuickAccessDialog() {
 
 function syncBrowserChromeLayout() {
   const toolbarBottom = toolbar.getBoundingClientRect().bottom;
-  browserContent.style.height = `${Math.max(300, window.innerHeight - toolbarBottom)}px`;
-  menuPanel.style.top = `${toolbarBottom + 12}px`;
+  const viewportHeight = Math.max(300, window.innerHeight - toolbarBottom);
+  const viewport = document.querySelector<HTMLElement>("#browser-viewport");
+  if (viewport) viewport.style.height = `${viewportHeight}px`;
+  browserContent.style.height = `${viewportHeight}px`;
+  menuPanel.style.top = `${toolbarBottom + 8}px`;
 }
 
 function browserBounds() {
@@ -964,6 +1025,7 @@ function browserBounds() {
 function showHomepage() {
   pendingAddressNavigations.delete(activeTab);
   pendingWebviewNavigations.delete(activeTab);
+  homepageScrollContainer.hidden = false;
   homepage.hidden = false;
   browserContent.hidden = true;
   addressInput.value = "";
@@ -992,6 +1054,7 @@ function activateTab(tab: BrowserTab) {
     return;
   }
 
+  homepageScrollContainer.hidden = true;
   homepage.hidden = true;
   browserContent.hidden = false;
   syncBrowserChromeLayout();
@@ -1021,7 +1084,8 @@ function navigateActiveTab(value: string) {
     return;
   }
 
-  const navigation = resolveSmartAddress(value);
+  const settings = getSettings();
+  const navigation = resolveSmartAddress(value, settings.browser.searchEngine);
   if (!navigation) {
     showToast("Địa chỉ không hợp lệ hoặc giao thức không được hỗ trợ");
     setAddressStatus("Địa chỉ không hợp lệ", true);
@@ -1044,6 +1108,7 @@ function navigateActiveTab(value: string) {
   setAddressStatus(
     navigation.kind === "search" ? "Đang tìm kiếm…" : "Đang tải trang…"
   );
+  homepageScrollContainer.hidden = true;
   homepage.hidden = true;
   browserContent.hidden = false;
   syncBrowserChromeLayout();
@@ -1070,9 +1135,11 @@ function navigateActiveTab(value: string) {
         if (activeTab === tab.id) {
           addressInput.value = tab.url ?? "";
           if (tab.url) {
+            homepageScrollContainer.hidden = true;
             homepage.hidden = true;
             browserContent.hidden = false;
           } else {
+            homepageScrollContainer.hidden = false;
             homepage.hidden = false;
             browserContent.hidden = true;
             void invoke("set_active_browser_tab", { tabId: null }).catch(
@@ -1087,27 +1154,82 @@ function navigateActiveTab(value: string) {
   });
 }
 
-function createTab() {
-  const tab = {
+function createTab(initialUrl: string | null = null, initialTitle: string = "Tab mới", isPinned = false) {
+  const settings = getSettings();
+  const tab: BrowserTab = {
     id: nextTabId++,
-    title: "Tab mới",
-    url: null,
+    title: initialTitle,
+    url: initialUrl,
     faviconUrl: null,
     failedFaviconUrl: null,
     isLoading: false,
     loadingUrl: null,
     canGoBack: false,
-    canGoForward: false
+    canGoForward: false,
+    isPinned
   };
-  tabs.push(tab);
+
+  if (settings.tabs.openNextToActive && activeTab) {
+    const activeIndex = tabs.findIndex(t => t.id === activeTab);
+    if (activeIndex !== -1) {
+      tabs.splice(activeIndex + 1, 0, tab);
+    } else {
+      tabs.push(tab);
+    }
+  } else {
+    tabs.push(tab);
+  }
+
   activeTab = tab.id;
   renderTabs();
   persistOpenTabs();
-  showHomepage();
-  showToast("Đã mở tab mới");
+  if (initialUrl) {
+    navigateActiveTab(initialUrl);
+  } else {
+    showHomepage();
+  }
+  showToast(isPinned ? "Đã ghim tab mới" : "Đã mở tab mới");
+}
+
+function duplicateTab(id: number) {
+  const target = tabs.find(t => t.id === id);
+  if (!target) return;
+  createTab(target.url, target.title || "Tab mới", false);
+  showToast("Đã nhân đôi tab.");
+}
+
+function togglePinTab(id: number) {
+  const target = tabs.find(t => t.id === id);
+  if (!target) return;
+  target.isPinned = !target.isPinned;
+  if (target.isPinned) {
+    tabs = [...tabs.filter(t => t.isPinned), ...tabs.filter(t => !t.isPinned)];
+  }
+  renderTabs();
+  persistOpenTabs();
+  showToast(target.isPinned ? "Đã ghim tab." : "Đã bỏ ghim tab.");
+}
+
+function closeOtherTabs(id: number) {
+  const otherTabs = tabs.filter(t => t.id !== id && !t.isPinned);
+  for (const t of otherTabs) {
+    void invoke("close_browser_tab", { tabId: t.id }).catch(() => {});
+  }
+  tabs = tabs.filter(t => t.id === id || t.isPinned);
+  activeTab = id;
+  renderTabs();
+  persistOpenTabs();
+  activateTab(tabs.find(t => t.id === activeTab)!);
+  showToast("Đã đóng các tab khác.");
 }
 
 function closeTab(id: number) {
+  const target = tabs.find(t => t.id === id);
+  if (target?.isPinned) {
+    showToast("Tab này đã được ghim. Hãy bỏ ghim tab trước khi đóng.");
+    return;
+  }
+
   if (tabs.length === 1) {
     void invoke("close_browser_tab", { tabId: id }).catch(error => {
       showToast(`Không thể đóng tab website: ${String(error)}`);
@@ -1141,12 +1263,97 @@ function closeTab(id: number) {
   });
 
   if (activeTab === id) {
-    activeTab = tabs[Math.max(0, index - 1)].id;
-    activateTab(tabs.find(tab => tab.id === activeTab)!);
+    const nextActive = tabs[Math.max(0, index - 1)];
+    activeTab = nextActive.id;
+    activateTab(nextActive);
   } else {
     renderTabs();
     persistOpenTabs();
   }
+}
+
+function showTabContextMenu(tabId: number, x: number, y: number) {
+  const existing = document.querySelector(".tab-context-menu");
+  if (existing) existing.remove();
+
+  const tab = tabs.find(t => t.id === tabId);
+  if (!tab) return;
+
+  const menu = document.createElement("div");
+  menu.className = "tab-context-menu";
+  menu.style.left = `${Math.min(x, window.innerWidth - 195)}px`;
+  menu.style.top = `${Math.min(y, window.innerHeight - 200)}px`;
+
+  menu.innerHTML = `
+    <button type="button" data-ctx="pin">
+      <span>${tab.isPinned ? "📌 Bỏ ghim tab" : "📌 Ghim tab"}</span>
+    </button>
+    <button type="button" data-ctx="duplicate">
+      <span>❐ Nhân đôi tab</span>
+    </button>
+    <button type="button" data-ctx="reload">
+      <span>↻ Tải lại tab</span>
+    </button>
+    <hr>
+    <button type="button" data-ctx="close-others">
+      <span>✕ Đóng các tab khác</span>
+    </button>
+    <button type="button" class="danger" data-ctx="close">
+      <span>✕ Đóng tab</span>
+    </button>
+  `;
+
+  document.body.append(menu);
+
+  function cleanup() {
+    menu.remove();
+    document.removeEventListener("click", onDocClick);
+    document.removeEventListener("contextmenu", onDocClick);
+  }
+
+  function onDocClick(e: MouseEvent) {
+    if (!menu.contains(e.target as Node)) {
+      cleanup();
+    }
+  }
+
+  menu.addEventListener("click", e => {
+    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>("button");
+    if (!btn) return;
+    const action = btn.dataset.ctx;
+    if (action === "pin") togglePinTab(tabId);
+    else if (action === "duplicate") duplicateTab(tabId);
+    else if (action === "reload") {
+      if (tab.url) void invoke("browser_history", { tabId, action: "reload" });
+    }
+    else if (action === "close-others") closeOtherTabs(tabId);
+    else if (action === "close") closeTab(tabId);
+    cleanup();
+  });
+
+  setTimeout(() => {
+    document.addEventListener("click", onDocClick);
+    document.addEventListener("contextmenu", onDocClick);
+  }, 10);
+}
+
+function clearBrowsingData() {
+  tabs = [{
+    id: nextTabId++,
+    title: "Tab mới",
+    url: null,
+    faviconUrl: null,
+    failedFaviconUrl: null,
+    isLoading: false,
+    loadingUrl: null,
+    canGoBack: false,
+    canGoForward: false
+  }];
+  activeTab = tabs[0].id;
+  renderTabs();
+  persistOpenTabs();
+  showHomepage();
+  void syncClient.put("history", "history-log", { items: [] }).catch(() => {});
 }
 
 function recordHistory(url: string, title: string) {
@@ -1566,14 +1773,19 @@ app.addEventListener("click", (event) => {
       break;
     case "home":
       {
-        const tab = tabs.find(item => item.id === activeTab)!;
-        tab.url = null;
-        tab.title = "Trang chủ";
-        tab.faviconUrl = null;
-        tab.failedFaviconUrl = null;
-        renderTabs();
-        persistOpenTabs();
-        showHomepage();
+        const settings = getSettings();
+        if (settings.browser.homepageUrl && isHttpUrl(settings.browser.homepageUrl)) {
+          navigateActiveTab(settings.browser.homepageUrl);
+        } else {
+          const tab = tabs.find(item => item.id === activeTab)!;
+          tab.url = null;
+          tab.title = "Trang chủ";
+          tab.faviconUrl = null;
+          tab.failedFaviconUrl = null;
+          renderTabs();
+          persistOpenTabs();
+          showHomepage();
+        }
       }
       break;
     case "reload":
@@ -1653,20 +1865,45 @@ app.addEventListener("click", (event) => {
       menuPanel.classList.toggle("hidden");
       break;
     case "theme":
-      browser.classList.toggle("dark");
-      updateWallpaperForTheme();
-      persistAppearance();
-      menuPanel.classList.add("hidden");
+      {
+        const currentIsDark = browser.classList.contains("dark");
+        const nextMode = currentIsDark ? "light" : "dark";
+        updateSettings(s => {
+          s.appearance.themeMode = nextMode;
+        }, syncClient);
+        applySettingsToDOM(getSettings(), browser);
+        updateWallpaperForTheme();
+        menuPanel.classList.add("hidden");
+        showToast(`Đã chuyển sang giao diện ${nextMode === "dark" ? "tối" : "sáng"}.`);
+      }
       break;
     case "settings":
+      menuPanel.classList.add("hidden");
+      settingsUI.open("general");
+      break;
+    case "palette-shortcut":
+    case "palette-settings":
+      menuPanel.classList.add("hidden");
+      settingsUI.open("palette");
+      break;
+    case "elevation-settings":
+      menuPanel.classList.add("hidden");
+      settingsUI.open("elevation");
+      break;
+    case "glass-settings":
+      menuPanel.classList.add("hidden");
+      settingsUI.open("liquid-glass");
+      break;
+    case "wallpapers":
+      menuPanel.classList.add("hidden");
       openWallpaperSettings();
       break;
     case "close-wallpaper":
       closeWallpaperSettings();
       break;
     case "about":
-      showToast("VIREX Browser · Version 1.0.0");
       menuPanel.classList.add("hidden");
+      settingsUI.open("about");
       break;
     case "add-favorite":
       openQuickAccessDialog();
@@ -1674,6 +1911,26 @@ app.addEventListener("click", (event) => {
     case "close-quick-access":
       closeQuickAccessDialog();
       break;
+  }
+});
+
+tabList.addEventListener("contextmenu", event => {
+  event.preventDefault();
+  const target = event.target as HTMLElement;
+  const tabEl = target.closest<HTMLElement>("[data-tab]");
+  if (!tabEl) return;
+  const tabId = Number(tabEl.dataset.tab);
+  showTabContextMenu(tabId, event.clientX, event.clientY);
+});
+
+tabList.addEventListener("dblclick", event => {
+  const target = event.target as HTMLElement;
+  const tabEl = target.closest<HTMLElement>("[data-tab]");
+  if (!tabEl) return;
+  const tabId = Number(tabEl.dataset.tab);
+  const settings = getSettings();
+  if (settings.tabs.closeOnDoubleClick) {
+    closeTab(tabId);
   }
 });
 
@@ -1852,6 +2109,11 @@ renderTabs();
 updateClock();
 void syncClient.initialize().then(() => {
   restoreSavedAppearance();
-  restoreSyncedTabs();
+  const settings = getSettings();
+  if (settings.general.startupBehavior === "restore") {
+    restoreSyncedTabs();
+  } else if (settings.general.startupBehavior === "custom" && settings.general.customStartupUrl) {
+    navigateActiveTab(settings.general.customStartupUrl);
+  }
 });
 window.setInterval(updateClock, 1000);

@@ -5,9 +5,19 @@ export type SmartAddress = {
   url: string;
 };
 
-function createSearchAddress(query: string): SmartAddress {
-  const searchUrl = new URL("https://www.google.com/search");
-  searchUrl.searchParams.set("q", query);
+const SEARCH_ENGINE_URLS: Record<string, { base: string; param: string }> = {
+  google: { base: "https://www.google.com/search", param: "q" },
+  bing: { base: "https://www.bing.com/search", param: "q" },
+  duckduckgo: { base: "https://duckduckgo.com/", param: "q" },
+  brave: { base: "https://search.brave.com/search", param: "q" },
+  ecosia: { base: "https://www.ecosia.org/search", param: "q" },
+  yahoo: { base: "https://search.yahoo.com/search", param: "p" }
+};
+
+function createSearchAddress(query: string, engineKey: string = "google"): SmartAddress {
+  const cfg = SEARCH_ENGINE_URLS[engineKey] || SEARCH_ENGINE_URLS.google;
+  const searchUrl = new URL(cfg.base);
+  searchUrl.searchParams.set(cfg.param, query);
   return { kind: "search", url: searchUrl.toString() };
 }
 
@@ -47,7 +57,7 @@ function isDomainHost(hostname: string): boolean {
     || /^xn--[a-z\d-]{2,59}$/i.test(topLevelDomain);
 }
 
-export function resolveSmartAddress(value: string): SmartAddress | null {
+export function resolveSmartAddress(value: string, searchEngineKey: string = "google"): SmartAddress | null {
   const input = value.trim();
   if (!input) return null;
 
@@ -72,12 +82,12 @@ export function resolveSmartAddress(value: string): SmartAddress | null {
   try {
     httpsCandidate = new URL(`https://${input}`);
   } catch {
-    return createSearchAddress(input);
+    return createSearchAddress(input, searchEngineKey);
   }
 
   const hostname = httpsCandidate.hostname;
   if (!isLocalHost(hostname) && !isIpAddress(hostname) && !isDomainHost(hostname)) {
-    return createSearchAddress(input);
+    return createSearchAddress(input, searchEngineKey);
   }
 
   const protocol = isLocalHost(hostname) ? "http:" : "https:";

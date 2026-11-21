@@ -1,11 +1,12 @@
 {
   "name": "virex-browser",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "test": "node --experimental-strip-types --test tests/smart-address.test.mjs tests/quick-access.test.mjs tests/sync-merge.test.mjs tests/theme-engine.test.mjs tests/settings-manager.test.mjs",
     "test:smart-address": "node --experimental-strip-types --test tests/smart-address.test.mjs",
     "test:quick-access": "node --experimental-strip-types --test tests/quick-access.test.mjs",
     "preview": "vite preview",
