@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" fill="none">
+  <defs>
+    <linearGradient id="sky" x1="960" y1="0" x2="960" y2="1080" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#D8F1FF"/>
+      <stop offset=".48" stop-color="#F5FBFF"/>
+      <stop offset="1" stop-color="#C8E6F7"/>
+    </linearGradient>
+    <radialGradient id="horizon" cx="0" cy="0" r="1" gradientTransform="matrix(0 420 -960 0 960 599)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFF" stop-opacity=".98"/>
+      <stop offset=".38" stop-color="#C8EBFC" stop-opacity=".56"/>
+      <stop offset="1" stop-color="#8DC9E9" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cloud" x1="310" y1="410" x2="1545" y2="643" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFF" stop-opacity=".7"/>
+      <stop offset=".54" stop-color="#FFF" stop-opacity=".2"/>
+      <stop offset="1" stop-color="#A9D7EF" stop-opacity=".34"/>
+    </linearGradient>
+    <linearGradient id="landFar" x1="960" y1="678" x2="960" y2="1080" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#C2E5F5" stop-opacity=".64"/>
+      <stop offset="1" stop-color="#A6D3EA" stop-opacity=".82"/>
+    </linearGradient>
+    <linearGradient id="landNear" x1="960" y1="840" x2="960" y2="1080" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#B6DFF1" stop-opacity=".72"/>
+      <stop offset="1" stop-color="#D8EFF9" stop-opacity=".94"/>
+    </linearGradient>
+    <filter id="mist" x="-25%" y="-40%" width="150%" height="180%">
+      <feGaussianBlur stdDeviation="38"/>
+    </filter>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1920v1080H0z"/>
+  <path fill="url(#horizon)" d="M0 0h1920v1080H0z"/>
+  <ellipse cx="1000" cy="535" fill="#FFF" fill-opacity=".62" filter="url(#mist)" rx="730" ry="105"/>
+  <path d="M0 586c206-78 368-99 552-61 170 35 304 28 472-26 202-65 371-54 570 15 128 44 234 51 326 25v240H0V586Z" fill="url(#cloud)"/>
+  <path d="M0 719c232-65 416-62 610-7 200 57 347 41 526-16 223-71 453-42 784 45v339H0V719Z" fill="url(#landFar)"/>
+  <path d="M0 866c219-57 398-44 596 11 219 61 385 45 586-15 245-73 468-25 738 57v161H0V866Z" fill="url(#landNear)"/>
+  <path d="M128 700c168-47 300-49 448-15m752-49c172-32 331-18 476 25" stroke="#FFF" stroke-opacity=".72" stroke-linecap="round" stroke-width="3"/>
+  <path d="M265 905c157-34 282-20 394 13m650-22c176-43 316-33 457 4" stroke="#FFF" stroke-opacity=".46" stroke-linecap="round" stroke-width="2"/>
+  <path d="M395 249c178-58 322-70 468-46m177 17c115-24 229-23 338 4" stroke="#FFF" stroke-opacity=".48" stroke-linecap="round" stroke-width="3"/>
+  <circle cx="1458" cy="363" r="128" fill="#FFF" fill-opacity=".16"/>
+  <circle cx="1458" cy="363" r="170" stroke="#FFF" stroke-opacity=".24" stroke-width="2"/>
+</svg>

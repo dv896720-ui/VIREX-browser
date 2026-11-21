@@ -1,0 +1,23 @@
+{
+  "name": "virex-browser",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "test:smart-address": "node --experimental-strip-types --test tests/smart-address.test.mjs",
+    "test:quick-access": "node --experimental-strip-types --test tests/quick-access.test.mjs",
+    "preview": "vite preview",
+    "tauri": "tauri"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2",
+    "@tauri-apps/plugin-opener": "^2"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2",
+		"vite": "^8.0.16",
+    "typescript": "~6.0.3"
+  }
+}
