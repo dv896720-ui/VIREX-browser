@@ -259,11 +259,13 @@ export function mountSettingsUI(
   function openDialog(initialTab: SettingsTabId = "general") {
     activeTabId = initialTab;
     renderCurrentTab();
+    window.dispatchEvent(new CustomEvent("settings-opened"));
     dialog.showModal();
   }
 
   function closeDialog() {
     dialog.close();
+    window.dispatchEvent(new CustomEvent("settings-closed"));
   }
 
   // --- Category Renderers ---
@@ -962,6 +964,15 @@ export function mountSettingsUI(
       </section>
 
       <section class="settings-card">
+        <h3>Tuỳ chỉnh thanh công cụ</h3>
+        <p class="settings-desc">Chọn các nút hiển thị trực tiếp trên thanh công cụ.</p>
+        <label><input type="checkbox" data-toolbar-btn="downloads"> Tải xuống</label><br>
+        <label><input type="checkbox" data-toolbar-btn="bookmarks"> Đánh dấu</label><br>
+        <label><input type="checkbox" data-toolbar-btn="history"> Lịch sử</label><br>
+        <button type="button" id="restore-toolbar-defaults">Khôi phục mặc định</button>
+      </section>
+
+      <section class="settings-card">
         <h3>Trang chủ khi nhấn nút Home (⌂)</h3>
         <p class="settings-desc">Để trống để mở Trang chủ VIREX mặc định.</p>
         <div class="settings-input-group">
@@ -981,14 +992,42 @@ export function mountSettingsUI(
       });
     });
 
-    const homeInput = container.querySelector<HTMLInputElement>("#homepage-url-input")!;
-    homeInput.addEventListener("change", () => {
-      updateSettings(s => {
-        s.browser.homepageUrl = homeInput.value.trim();
-      }, syncClient);
-      showToast("Đã lưu trang chủ.");
-    });
-  }
+      const homeInput = container.querySelector<HTMLInputElement>("#homepage-url-input")!;
+      homeInput.addEventListener("change", () => {
+        updateSettings(s => {
+          s.browser.homepageUrl = homeInput.value.trim();
+        }, syncClient);
+        showToast("Đã lưu trang chủ.");
+      });
+
+      const getToolbarPrefs = () => {
+        try { return JSON.parse(localStorage.getItem("virex-toolbar-visibility") || "{}"); } catch { return {}; }
+      };
+      const saveToolbarPrefs = (prefs: Record<string, boolean>) => {
+        localStorage.setItem("virex-toolbar-visibility", JSON.stringify(prefs));
+        window.dispatchEvent(new CustomEvent("toolbar-visibility-changed"));
+      };
+      const defaults: Record<string, boolean> = { downloads: false, bookmarks: true, history: true };
+      container.querySelectorAll<HTMLInputElement>("input[data-toolbar-btn]").forEach(cb => {
+        const key = cb.dataset.toolbarBtn!;
+        const prefs = getToolbarPrefs();
+        cb.checked = prefs[key] ?? defaults[key] ?? true;
+        cb.addEventListener("change", () => {
+          const p = getToolbarPrefs();
+          p[key] = cb.checked;
+          saveToolbarPrefs(p);
+        });
+      });
+      const restoreBtn = container.querySelector<HTMLButtonElement>("#restore-toolbar-defaults");
+      restoreBtn?.addEventListener("click", () => {
+        saveToolbarPrefs({ ...defaults });
+        container.querySelectorAll<HTMLInputElement>("input[data-toolbar-btn]").forEach(cb => {
+          const key = cb.dataset.toolbarBtn!;
+          cb.checked = defaults[key];
+        });
+        showToast("Đã khôi phục thanh công cụ.");
+      });
+    }
 
   function renderDownloadsPanel(container: HTMLElement, settings: VirexSettings) {
     container.innerHTML = `
@@ -1180,6 +1219,7 @@ export function mountSettingsUI(
         </div>
         <h3 class="about-product-title">VIREX Browser</h3>
         <p class="about-version">Phiên bản V1.1.0 · Full UI Customization</p>
+<p class="about-proprietary">VIREX Browser – Proprietary Software</p>
         <p class="about-tagline">Browse Beyond Limits.</p>
 
         <div class="about-specs-grid">

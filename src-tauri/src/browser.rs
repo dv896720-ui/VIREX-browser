@@ -1,7 +1,7 @@
 use std::sync::{Arc, Mutex};
 use tauri::{
     AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, WebviewUrl, Window,
-    webview::{DownloadEvent, PageLoadEvent, WebviewBuilder},
+    webview::{DownloadEvent, PageLoadEvent, WebviewBuilder, WebviewWindowBuilder, NewWindowResponse, NewWindowFeatures},
 };
 use url::Url;
 
@@ -230,6 +230,15 @@ fn attach_navigation_completed_handler(
         .map_err(|error| error.to_string())
 }
 
+#[tauri::command]
+pub fn set_browser_tab_zoom(app: AppHandle, tab_id: u32, scale: f64) -> Result<(), String> {
+    let label = webview_label(tab_id);
+    if let Some(webview) = app.get_webview(&label) {
+        webview.set_zoom(scale).map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
 fn webview_label(tab_id: u32) -> String {
     format!("browser-tab-{tab_id}")
 }
@@ -286,6 +295,7 @@ pub async fn navigate_browser_tab(
     let blank_url = Url::parse("about:blank").map_err(|error| error.to_string())?;
     let app_for_download = app.clone();
     let app_for_navigation = app.clone();
+    let app_for_popup = app.clone();
     let app_for_page_load = app.clone();
     let app_for_title = app.clone();
     #[cfg(not(target_os = "windows"))]
@@ -380,6 +390,22 @@ pub async fn navigate_browser_tab(
                 ) {
                     eprintln!("Failed to emit browser-navigation-completed event: {error}");
                 }
+            }
+        })
+        .on_new_window(move |url, features| {
+            let app = app_for_popup.clone();
+            let label = format!("popup-{}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis());
+            if let Ok(w) = WebviewWindowBuilder::new(&app, &label, WebviewUrl::External(url))
+                .title("VIREX Popup")
+                .inner_size(800.0, 600.0)
+                .on_page_load(|webview, payload| {
+                    let host = payload.url().host_str().unwrap_or("website");
+                    let _ = webview.set_title(&format!("Đăng nhập – {}", host));
+                })
+                .build() {
+                NewWindowResponse::Create { window: w }
+            } else {
+                NewWindowResponse::Deny
             }
         })
         .on_download(move |webview, event| match event {

@@ -8,6 +8,7 @@ import liquidGlassWallpaper from "./assets/wallpapers/liquid-glass.svg";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { getVersion } from "@tauri-apps/api/app";
 import { initializeDownloadManager } from "./download-manager";
 import { mountAccountSettings } from "./account-settings";
 import {
@@ -26,6 +27,7 @@ import {
   subscribeSettings
 } from "./settings-manager";
 import { mountSettingsUI } from "./settings-ui";
+import { initDownloadIndicator } from "./download-indicator";
 
 type WallpaperId =
   | "ocean-blue"
@@ -126,6 +128,8 @@ let tabs: BrowserTab[] = [
 ];
 
 let activeTab = 1;
+let currentZoom = 1;
+const recentlyClosed: { url: string; title: string }[] = [];
 let nextTabId = 2;
 let quickShortcuts: QuickShortcut[] = [];
 let editingShortcutId: string | null = null;
@@ -197,7 +201,7 @@ app.innerHTML = `
           aria-label="Mở tab mới">＋</button>
       </section>
 
-      <div class="titlebar-drag-region" id="titlebar-drag-region"
+      <div class="titlebar-drag-region" id="titlebar-drag-region" data-tauri-drag-region
         aria-hidden="true"></div>
 
       <div class="window-actions">
@@ -228,10 +232,13 @@ app.innerHTML = `
         <span class="connection-icon">◇</span>
       </form>
 
-      <div class="toolbar-actions">
-        <button class="nav-button" data-action="palette-shortcut" title="Bảng màu (Color Palette)">🎨</button>
+      <div class="toolbar-actions" id="toolbar-actions">
+        <button class="nav-button" data-action="zoom-out" title="Thu nhỏ">−</button>
+        <span id="zoom-level">100%</span>
+        <button class="nav-button" data-action="zoom-in" title="Phóng to">+</button>
+        <button class="nav-button" data-action="palette-shortcut" title="Bảng màu (Color Palette)" hidden>🎨</button>
         <button class="nav-button" data-action="bookmark" title="Đánh dấu trang">☆</button>
-        <button class="nav-button" data-action="downloads" title="Tải xuống">↓</button>
+        <button class="nav-button" data-action="downloads" title="Tải xuống" hidden>↓</button>
         <button class="nav-button profile-button" data-action="profile" title="Hồ sơ">D</button>
         <button class="nav-button menu-button" data-action="menu" title="Menu">⋯</button>
       </div>
@@ -421,6 +428,7 @@ app.innerHTML = `
             <div class="footer-brand"><span>V</span> VIREX Browser</div>
             <div>Browse Beyond Limits.</div>
             <div class="version">V1.1.0 · UI Customization Edition</div>
+<div class="author-signature">Dung x GPT</div>
           </footer>
         </main>
       </div>
@@ -433,6 +441,44 @@ app.innerHTML = `
 `;
 
 const downloadManager = initializeDownloadManager(document.querySelector(".browser")!);
+
+// Download progress ring — appended before the ⋯ menu button
+{
+  const toolbarActions = document.querySelector<HTMLElement>("#toolbar-actions");
+  const menuBtn = toolbarActions?.querySelector<HTMLElement>('[data-action="menu"]');
+  if (toolbarActions && menuBtn) {
+    // Create a wrapper so initDownloadIndicator can append to it, then we move it
+    const tempContainer = document.createElement("div");
+    initDownloadIndicator(tempContainer, () => {
+      window.dispatchEvent(new CustomEvent("download-manager-opened"));
+      void invoke("toggle_download_overlay").catch(() => downloadManager.open());
+    });
+    // Move the indicator button (first child of tempContainer) before the menu button
+    const indicator = tempContainer.firstElementChild;
+    if (indicator) toolbarActions.insertBefore(indicator, menuBtn);
+  }
+}
+window.addEventListener("account-settings-opened", () => {
+  const tab = tabs.find(item => item.id === activeTab);
+  if (tab?.url) void invoke("set_active_browser_tab", { tabId: null }).catch(() => {});
+});
+window.addEventListener("account-settings-closed", () => {
+  const tab = tabs.find(item => item.id === activeTab);
+  if (tab?.url) void invoke("set_active_browser_tab", { tabId: activeTab }).catch(() => {});
+});
+// Hide WebView2 when any overlay panel opens, restore when it closes
+window.addEventListener("settings-opened", () => {
+  const tab = tabs.find(item => item.id === activeTab);
+  if (tab?.url) void invoke("set_active_browser_tab", { tabId: null }).catch(() => {});
+});
+window.addEventListener("settings-closed", () => {
+  const tab = tabs.find(item => item.id === activeTab);
+  if (tab?.url) void invoke("set_active_browser_tab", { tabId: activeTab }).catch(() => {});
+});
+window.addEventListener("download-manager-closed", () => {
+  const tab = tabs.find(item => item.id === activeTab);
+  if (tab?.url) void invoke("set_active_browser_tab", { tabId: activeTab }).catch(() => {});
+});
 const tabList = document.querySelector<HTMLDivElement>("#tab-list")!;
 const menuPanel = document.querySelector<HTMLDivElement>("#menu-panel")!;
 const browser = document.querySelector<HTMLDivElement>(".browser")!;
@@ -472,8 +518,12 @@ if (window.matchMedia) {
     if (s.appearance.themeMode === "system") {
       applySettingsToDOM(s, browser);
       updateWallpaperForTheme();
-    }
-  });
+  }
+  if (menuPanel.classList.contains("hidden")) {
+    const tab = tabs.find(item => item.id === activeTab);
+    if (tab?.url) void invoke("set_active_browser_tab", { tabId: activeTab }).catch(() => {});
+  }
+});
 }
 
 tabList.addEventListener("wheel", event => {
@@ -1022,8 +1072,19 @@ function browserBounds() {
   };
 }
 
+function applyZoom(scale: number) {
+  scale = Math.min(2, Math.max(0.5, Math.round(scale * 10) / 10));
+  currentZoom = scale;
+  const level = document.querySelector<HTMLElement>("#zoom-level");
+  if (level) level.textContent = `${Math.round(scale * 100)}%`;
+  const tab = tabs.find(t => t.id === activeTab);
+  if (tab?.url) {
+    void invoke("set_browser_tab_zoom", { tabId: activeTab, scale }).catch(() => {});
+    try { localStorage.setItem(`virex-zoom:${new URL(tab.url).origin}`, String(scale)); } catch {}
+  }
+}
+
 function showHomepage() {
-  pendingAddressNavigations.delete(activeTab);
   pendingWebviewNavigations.delete(activeTab);
   homepageScrollContainer.hidden = false;
   homepage.hidden = false;
@@ -1046,7 +1107,12 @@ function activateTab(tab: BrowserTab) {
     navigateActiveTab(tab.url);
     return;
   }
-  if (tab.url) void refreshHistoryState(tab.id);
+  if (tab.url) {
+    try {
+      const saved = localStorage.getItem(`virex-zoom:${new URL(tab.url).origin}`);
+      if (saved) currentZoom = Number(saved);
+    } catch {}
+  }
   const pendingAddressNavigation = pendingAddressNavigations.get(tab.id);
   const pendingWebviewNavigation = pendingWebviewNavigations.get(tab.id);
   if (!tab.url && !pendingAddressNavigation && !pendingWebviewNavigation) {
@@ -1223,8 +1289,18 @@ function closeOtherTabs(id: number) {
   showToast("Đã đóng các tab khác.");
 }
 
+function restoreLastClosedTab() {
+  const item = recentlyClosed.shift();
+  if (!item) { showToast("Không có tab đã đóng gần đây."); return; }
+  createTab(item.url, item.title);
+}
+
 function closeTab(id: number) {
   const target = tabs.find(t => t.id === id);
+  if (target?.url) {
+    recentlyClosed.unshift({ url: target.url, title: target.title || "Tab" });
+    if (recentlyClosed.length > 20) recentlyClosed.length = 20;
+  }
   if (target?.isPinned) {
     showToast("Tab này đã được ghim. Hãy bỏ ghim tab trước khi đóng.");
     return;
@@ -1295,7 +1371,9 @@ function showTabContextMenu(tabId: number, x: number, y: number) {
       <span>↻ Tải lại tab</span>
     </button>
     <hr>
-    <button type="button" data-ctx="close-others">
+<button type="button" data-ctx="reopen">
+      <span>↺ Mở lại tab đã đóng</span>
+    </button>
       <span>✕ Đóng các tab khác</span>
     </button>
     <button type="button" class="danger" data-ctx="close">
@@ -1327,6 +1405,7 @@ function showTabContextMenu(tabId: number, x: number, y: number) {
       if (tab.url) void invoke("browser_history", { tabId, action: "reload" });
     }
     else if (action === "close-others") closeOtherTabs(tabId);
+    else if (action === "reopen") restoreLastClosedTab();
     else if (action === "close") closeTab(tabId);
     cleanup();
   });
@@ -1429,10 +1508,6 @@ window.addEventListener("download-manager-opened", () => {
   void invoke("set_active_browser_tab", { tabId: null }).catch(error => {
     showToast(`Không thể mở trình quản lý tải xuống: ${String(error)}`);
   });
-});
-window.addEventListener("download-manager-closed", () => {
-  const tab = tabs.find(item => item.id === activeTab);
-  if (tab?.url) activateTab(tab);
 });
 window.addEventListener("account-settings-opened", () => {
   void invoke("set_active_browser_tab", { tabId: null }).catch(error => {
@@ -1855,14 +1930,36 @@ app.addEventListener("click", (event) => {
       void toggleBookmark().catch(error => showToast(`Không thể lưu dấu trang: ${String(error)}`));
       break;
     case "downloads":
-      window.dispatchEvent(new CustomEvent("download-manager-opened"));
-      downloadManager.open();
+      menuPanel.classList.add("hidden");
+      void invoke("set_active_browser_tab", { tabId: null })
+        .catch(() => {})
+        .then(() => {
+          window.dispatchEvent(new CustomEvent("download-manager-opened"));
+          downloadManager.open();
+        });
       break;
     case "profile":
       window.dispatchEvent(new CustomEvent("virex-open-account-settings"));
       break;
+    case "zoom-in":
+      applyZoom(currentZoom + 0.1);
+      break;
+    case "zoom-out":
+      applyZoom(currentZoom - 0.1);
+      break;
+    case "zoom-reset":
+      applyZoom(1);
+      break;
     case "menu":
-      menuPanel.classList.toggle("hidden");
+      {
+        const willShow = menuPanel.classList.contains("hidden");
+        menuPanel.classList.toggle("hidden");
+        if (willShow && tabs.find(item => item.id === activeTab)?.url) {
+          void invoke("set_active_browser_tab", { tabId: null }).catch(() => {});
+        } else if (!willShow) {
+          void invoke("set_active_browser_tab", { tabId: activeTab }).catch(() => {});
+        }
+      }
       break;
     case "theme":
       {
@@ -1878,8 +1975,7 @@ app.addEventListener("click", (event) => {
       }
       break;
     case "settings":
-      menuPanel.classList.add("hidden");
-      settingsUI.open("general");
+      void invoke("set_active_browser_tab", { tabId: null }).then(() => { menuPanel.classList.add("hidden"); settingsUI.open("general"); }).catch(() => { menuPanel.classList.add("hidden"); settingsUI.open("general"); });
       break;
     case "palette-shortcut":
     case "palette-settings":
@@ -2062,7 +2158,23 @@ addressInput.addEventListener("input", () => {
 
 window.addEventListener("resize", () => {
   syncBrowserChromeLayout();
-  void updateMaximizeButton();
+function applyToolbarVisibility() {
+  let prefs: Record<string, boolean> = {};
+  try { prefs = JSON.parse(localStorage.getItem("virex-toolbar-visibility") || "{}"); } catch {}
+  const defaults: Record<string, boolean> = { downloads: false, bookmarks: true, history: true };
+  const get = (k: string) => prefs[k] ?? defaults[k] ?? true;
+  const toolbar = document.querySelector<HTMLElement>(".toolbar-actions");
+  if (!toolbar) return;
+  const dlBtn = toolbar.querySelector<HTMLElement>('[data-action="downloads"]');
+  if (dlBtn) dlBtn.hidden = !get("downloads");
+  const bmBtn = toolbar.querySelector<HTMLElement>('[data-action="bookmark"]');
+  if (bmBtn) bmBtn.hidden = !get("bookmarks");
+  // Always keep palette-shortcut hidden from toolbar — accessed via menu
+  const paletteBtn = toolbar.querySelector<HTMLElement>('[data-action="palette-shortcut"]');
+  if (paletteBtn) paletteBtn.hidden = true;
+}
+applyToolbarVisibility();
+window.addEventListener("toolbar-visibility-changed", applyToolbarVisibility);
   const tab = tabs.find(item => item.id === activeTab);
   if (!tab?.url || browserContent.hidden) return;
   const bounds = browserBounds();
@@ -2079,10 +2191,13 @@ document.addEventListener("click", (event) => {
     !target.closest(".menu-button")
   ) {
     menuPanel.classList.add("hidden");
+    const tab = tabs.find(item => item.id === activeTab);
+    if (tab?.url) void invoke("set_active_browser_tab", { tabId: activeTab }).catch(() => {});
   }
 });
 
 document.addEventListener("keydown", (event) => {
+  if (event.isComposing) return;
   if (event.key === "Escape" && wallpaperDialog.open) {
     closeWallpaperSettings();
     return;
@@ -2092,6 +2207,24 @@ document.addEventListener("keydown", (event) => {
     event.preventDefault();
     addressInput.focus();
     addressInput.select();
+  }
+
+  if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === "t") {
+    event.preventDefault();
+    restoreLastClosedTab();
+  }
+
+  if ((event.ctrlKey || event.metaKey) && (event.key === "+" || event.key === "=")) {
+    event.preventDefault();
+    applyZoom(currentZoom + 0.1);
+  }
+  if ((event.ctrlKey || event.metaKey) && event.key === "-") {
+    event.preventDefault();
+    applyZoom(currentZoom - 0.1);
+  }
+  if ((event.ctrlKey || event.metaKey) && event.key === "0") {
+    event.preventDefault();
+    applyZoom(1);
   }
 
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "t") {
@@ -2117,3 +2250,32 @@ void syncClient.initialize().then(() => {
   }
 });
 window.setInterval(updateClock, 1000);
+
+// --- Splash screen: populate the live version, then dismiss once the UI is ready ---
+// The splash is static HTML/CSS (index.html) shown on first paint. We do NOT use a
+// fixed timer to fake loading: we wait until the real UI has painted (double rAF)
+// and then fade it out via the `.splash--hide` class.
+const splashOverlay = document.getElementById("splash");
+if (splashOverlay) {
+  const splashVersion = splashOverlay.querySelector<HTMLElement>("[data-splash-version]");
+  if (splashVersion) {
+    void getVersion()
+      .then(version => {
+        splashVersion.textContent = `v${version}`;
+      })
+      .catch(() => {
+        /* keep the static fallback version */
+      });
+  }
+
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      splashOverlay.classList.add("splash--hide");
+      splashOverlay.addEventListener("transitionend", () => splashOverlay.remove(), {
+        once: true
+      });
+      // Safety cleanup in case `transitionend` does not fire; does not gate visibility.
+      window.setTimeout(() => splashOverlay.remove(), 800);
+    });
+  });
+}

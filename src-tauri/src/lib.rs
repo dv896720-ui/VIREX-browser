@@ -38,6 +38,7 @@ pub fn run() {
             sync::delete_virex_account,
             sync::fetch_sync_groups,
             sync::write_sync_group,
+            browser::set_browser_tab_zoom,
             browser::navigate_browser_tab,
             browser::set_active_browser_tab,
             browser::resize_browser_tab,

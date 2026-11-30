@@ -119,7 +119,7 @@ function parseLocalData(value: unknown): LocalSyncData {
 export class SyncClient {
   private data = emptyLocalData();
   private account: SyncAccount | null = null;
-  private phase: SyncPhase = syncUrl && googleClientId ? "signedOut" : "unconfigured";
+  private phase: SyncPhase = googleClientId ? "signedOut" : "unconfigured";
   private message = "";
   private listeners = new Set<(state: SyncClientState) => void>();
   private syncTimer: number | undefined;
@@ -163,7 +163,7 @@ export class SyncClient {
     try {
       await this.localReady;
       if (!this.configured) {
-        this.setState("unconfigured", "Cần cấu hình Google Client ID và VIREX Sync URL.");
+        this.setState("unconfigured", "Cần cấu hình Google Client ID.");
         return;
       }
 
@@ -191,7 +191,7 @@ export class SyncClient {
     await this.localReady;
     this.clearRetryTimer();
     if (!this.configured) {
-      throw new Error("Hãy cấu hình Google Client ID và VIREX Sync URL trước.");
+      throw new Error("Hãy cấu hình Google Client ID trước.");
     }
     try {
       this.account = await invoke<SyncAccount>("login_google", {

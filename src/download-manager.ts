@@ -52,11 +52,20 @@ type DownloadErrorEvent = {
   retryable: boolean;
 };
 
-export function initializeDownloadManager(root: HTMLElement): { open: () => void } {
+export interface DownloadManagerOptions {
+  isOverlay?: boolean;
+  onClose?: () => void;
+  onHeightChange?: (height: number) => void;
+}
+
+export function initializeDownloadManager(
+  root: HTMLElement,
+  options: DownloadManagerOptions = {}
+): { open: () => void; close: () => void } {
   const overlay = document.createElement("div");
   overlay.className = "download-manager-backdrop";
   overlay.id = "download-manager";
-  overlay.hidden = true;
+  overlay.hidden = options.isOverlay ? false : true;
   overlay.innerHTML = `
     <section class="download-manager-window" role="dialog" aria-modal="true"
       aria-labelledby="download-manager-title">
@@ -262,6 +271,17 @@ export function initializeDownloadManager(root: HTMLElement): { open: () => void
     ]) {
       if (section) list.append(section);
     }
+
+    if (options.onHeightChange) {
+      requestAnimationFrame(() => {
+        const windowEl = overlay.querySelector<HTMLElement>(".download-manager-window");
+        if (windowEl) {
+          const naturalHeight = windowEl.scrollHeight;
+          const targetHeight = Math.min(520, Math.max(200, naturalHeight));
+          options.onHeightChange!(targetHeight);
+        }
+      });
+    }
   }
 
   async function ensureListeners() {
@@ -385,6 +405,9 @@ export function initializeDownloadManager(root: HTMLElement): { open: () => void
 
     if (target.closest("[data-action='close-downloads']")) {
       overlay.hidden = true;
+      if (options.onClose) {
+        options.onClose();
+      }
       window.dispatchEvent(new CustomEvent("download-manager-closed"));
       return;
     }
@@ -459,6 +482,11 @@ export function initializeDownloadManager(root: HTMLElement): { open: () => void
         setMessage(`Không thể kết nối trình quản lý tải xuống: ${String(error)}`, true);
       });
       closeButton.focus();
+    },
+    close() {
+      overlay.hidden = true;
+      if (options.onClose) options.onClose();
+      window.dispatchEvent(new CustomEvent("download-manager-closed"));
     }
   };
 }

@@ -118,7 +118,7 @@ export const DEFAULT_SETTINGS: VirexSettings = {
   tabs: {
     style: "rounded",
     closeOnDoubleClick: false,
-    openNextToActive: true
+    openNextToActive: false
   },
   browser: {
     searchEngine: "google",

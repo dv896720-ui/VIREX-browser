@@ -109,7 +109,7 @@ export function mountAccountSettings(root: HTMLElement, client: SyncClient): voi
     status.dataset.phase = state.phase;
     message.textContent = state.message || (
       state.phase === "unconfigured"
-        ? "Cần cấu hình VITE_GOOGLE_CLIENT_ID và VITE_VIREX_SYNC_URL; máy chủ cũng phải được triển khai."
+        ? "Cần cấu hình VITE_GOOGLE_CLIENT_ID."
         : state.phase === "synced" && state.lastSyncedAt
           ? `Lần đồng bộ gần nhất: ${new Date(state.lastSyncedAt).toLocaleString()}`
           : ""

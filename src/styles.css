@@ -262,7 +262,7 @@ input:focus-visible {
 }
 
 .titlebar-drag-region {
-  flex: 1 1 32px;
+  flex: 0 1 32px;
   align-self: stretch;
   min-width: 24px;
   user-select: none;
@@ -291,10 +291,10 @@ input:focus-visible {
   height: 100%;
   display: flex;
   align-items: center;
-  flex: 0 1 auto;
+  flex: 1 1 0;
   gap: 4px;
   min-width: 0;
-  max-width: min(58vw, 680px);
+  max-width: none;
 }
 
 .tab-list {
@@ -426,8 +426,8 @@ input:focus-visible {
 }
 
 .toolbar {
-  flex: 0 0 64px;
-  height: 64px;
+  flex: 0 0 42px;
+  height: 42px;
   display: flex;
   align-items: center;
   gap: 15px;
@@ -477,7 +477,7 @@ input:focus-visible {
 }
 
 .address-bar {
-  height: 41px;
+  height: 37px;
   max-width: 920px;
   flex: 1;
   display: flex;
@@ -486,7 +486,7 @@ input:focus-visible {
   margin: 0 auto;
   padding: 0 14px;
   border: 1px solid #e3eaf4;
-  border-radius: 13px;
+  border-radius: 18px;
   background: rgba(244, 247, 252, 0.88);
   transition: border 0.2s, box-shadow 0.2s, background 0.2s;
 }
@@ -564,6 +564,69 @@ input:focus-visible {
 .menu-button {
   font-size: 24px;
 }
+
+/* ── Download Progress Ring Indicator ─────────────────────────── */
+.dl-indicator {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  overflow: visible;
+}
+
+.dl-indicator__ring {
+  display: block;
+  pointer-events: none;
+}
+
+.dl-indicator__track {
+  stroke: rgba(100, 140, 200, 0.18);
+}
+
+.dl-indicator__fill {
+  stroke: var(--blue, #4285f4);
+  transition: stroke-dashoffset 0.3s ease;
+}
+
+.dl-indicator__label {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 7.5px;
+  font-weight: 700;
+  color: var(--blue, #4285f4);
+  letter-spacing: -0.3px;
+  pointer-events: none;
+  line-height: 1;
+}
+
+/* Indeterminate spin animation */
+@keyframes dl-indicator-spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+.dl-indicator--spin .dl-indicator__ring {
+  animation: dl-indicator-spin 1.1s linear infinite;
+  transform-origin: center;
+}
+
+/* Dark mode */
+.dark .dl-indicator__track {
+  stroke: rgba(100, 160, 255, 0.15);
+}
+
+.dark .dl-indicator__fill {
+  stroke: #6ab0ff;
+}
+
+.dark .dl-indicator__label {
+  color: #6ab0ff;
+}
+
 
 
 .menu-panel.hidden {
@@ -1172,7 +1235,7 @@ input:focus-visible {
   }
 
   .tab-section {
-    max-width: 52vw;
+    max-width: none;
   }
 
   .tab-section .tab {
@@ -2864,14 +2927,13 @@ box-shadow:
 
 .download-manager-backdrop {
   position: fixed;
-  inset: 44px 0 0;
+  inset: 84px 0 0; /* Moved downward by exactly 40px: 44px + 40px = 84px */
   z-index: 10002;
   display: grid;
-  place-items: center;
-  padding: 18px;
-  background: rgba(5, 15, 30, 0.48);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  place-items: start end;
+  padding: 12px;
+  background: transparent;
+  pointer-events: none;
 }
 
 .download-manager-backdrop[hidden] {
@@ -2879,19 +2941,23 @@ box-shadow:
 }
 
 .download-manager-window {
-  width: min(620px, 100%);
-  max-height: min(720px, calc(100vh - 36px));
+  pointer-events: auto;
+  width: min(380px, calc(100vw - 24px));
+  min-height: 200px; /* Preserve compact 19:10 aspect ratio when practical (380 / 200 = 1.9) */
+  max-height: min(520px, calc(100vh - 120px)); /* Dynamically expands with content */
+  box-sizing: border-box;
+  transition: height 180ms cubic-bezier(0.16, 1, 0.3, 1), max-height 180ms ease;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  padding: 23px;
+  padding: 16px;
   border: 1px solid rgba(255, 255, 255, 0.72);
-  border-radius: 22px;
+  border-radius: 16px;
   color: var(--text);
   background: rgba(247, 250, 255, 0.94);
-  box-shadow: 0 26px 80px rgba(2, 15, 34, 0.35);
-  backdrop-filter: blur(30px) saturate(150%);
-  -webkit-backdrop-filter: blur(30px) saturate(150%);
+  box-shadow: 0 12px 32px rgba(2, 15, 34, 0.25);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
   animation: downloadManagerEnter 220ms cubic-bezier(.22, 1, .36, 1) both;
 }
 
@@ -3008,8 +3074,10 @@ box-shadow:
 .download-manager-list {
   display: grid;
   gap: 14px;
-  overflow: auto;
-  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  max-height: 340px;
+  scrollbar-width: thin;
   margin: 14px -4px 0;
   padding: 0 4px 3px;
 }
@@ -3273,11 +3341,11 @@ box-shadow:
 }
 
 .browser .titlebar-tabs .tab {
-  width: calc(155px * var(--tab-width-scale, 1));
-  min-width: 118px;
-  max-width: 210px;
+  flex: 1 1 0;
+  width: auto;
+  min-width: calc(118px * var(--tab-width-scale, 1));
+  max-width: calc(210px * var(--tab-width-scale, 1));
   height: 32px;
-  flex: 0 0 auto;
   border: 1px solid transparent;
   border-radius: 9px;
   background: rgba(206, 225, 251, .18);
@@ -3351,9 +3419,9 @@ box-shadow:
   }
 
   .browser .titlebar-tabs .tab {
-    width: calc(132px * var(--tab-width-scale, 1));
-    min-width: 110px;
-    max-width: 180px;
+    width: auto;
+    min-width: calc(110px * var(--tab-width-scale, 1));
+    max-width: calc(180px * var(--tab-width-scale, 1));
   }
 }
 
@@ -3866,12 +3934,15 @@ box-shadow:
   gap: 12px;
   align-items: center;
   padding: 10px 12px;
-  border: 1px solid var(--border-subtle);
-  border-radius: 12px;
-  background: var(--surface-solid);
+  border: 1px solid rgba(255,255,255,0.35);
+  border-radius: 14px;
+  background: rgba(255,255,255,0.55);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   cursor: pointer;
-  transition: all 150ms ease;
+  transition: transform 150ms ease, box-shadow 150ms ease;
   text-align: left;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.08);
 }
 
 .palette-card:hover {
@@ -4481,24 +4552,30 @@ box-shadow:
   font-weight: 600;
 }
 
+.settings-confirm-modal[hidden] {
+  display: none;
+}
+
 /* Confirm Modal */
 .settings-confirm-modal {
-  position: fixed;
   inset: 0;
   z-index: 10010;
-  background: rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(6px);
+  background: rgba(0, 0, 0, 0.32);
+  backdrop-filter: blur(4px);
   display: grid;
   place-items: center;
+  padding: 16px;
 }
 
 .settings-confirm-box {
-  width: min(440px, calc(100vw - 32px));
+  width: min(360px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  overflow: auto;
   background: var(--surface-solid);
   border: 1px solid var(--border-subtle);
-  border-radius: 16px;
-  padding: 24px;
-  box-shadow: var(--shadow-lg);
+  border-radius: 14px;
+  padding: 20px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
   animation: contextMenuPop 160ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -4574,3 +4651,45 @@ box-shadow:
 .mt-3 { margin-top: 12px; }
 .mt-4 { margin-top: 16px; }
 .text-center { text-align: center; }
+.app-footer .author-signature { font-size: 11px; opacity: 0.6; margin-top: 4px; text-align: center; animation: fadeIn 0.6s ease; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 0.6; } }
+
+
+/* Native Overlay Mode */
+body.overlay-body {
+  margin: 0 !important;
+  padding: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  background: transparent !important;
+  overflow: hidden !important;
+  user-select: none;
+}
+
+.overlay-body #overlay-root {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.overlay-body .download-manager-backdrop {
+  position: static !important;
+  inset: auto !important;
+  padding: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  display: flex !important;
+  background: transparent !important;
+  pointer-events: auto !important;
+}
+
+.overlay-body .download-manager-window {
+  width: 100% !important;
+  max-width: 100% !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  border-radius: 16px;
+  box-sizing: border-box;
+  margin: 0 !important;
+}
