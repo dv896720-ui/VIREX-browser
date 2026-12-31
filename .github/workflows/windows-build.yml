@@ -1,0 +1,67 @@
+﻿name: VIREX Browser - Windows Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    name: Build Windows x64
+    runs-on: windows-2022
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup MSVC x64
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+
+      - name: Install CMake and Ninja
+        run: |
+          choco install cmake ninja -y --no-progress
+          "C:\Program Files\CMake\bin" | Out-File -FilePath $env:GITHUB_PATH -Append
+          "C:\Program Files\Ninja" | Out-File -FilePath $env:GITHUB_PATH -Append
+
+      - name: Build UI
+        shell: pwsh
+        run: |
+          Set-Location ui
+          npm ci
+          npm run typecheck
+          node build.mjs
+
+      - name: Build Rust and CEF
+        shell: pwsh
+        run: |
+          . .\scripts\env.ps1
+          cargo build --release
+
+      - name: Package application
+        shell: cmd
+        run: package.bat
+
+      - name: Upload Windows x64 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: VIREX-Browser-2.0-Windows-x64
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
