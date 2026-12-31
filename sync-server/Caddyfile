@@ -1,4 +1,0 @@
-{$VIREX_SYNC_DOMAIN} {
-    encode zstd gzip
-    reverse_proxy sync-api:3030
-}

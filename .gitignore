@@ -1,36 +1,45 @@
-# Logs
+﻿# Logs
 logs
 *.log
 npm-debug.log*
 yarn-debug.log*
-yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-node_modules
-dist
-dist-ssr
+# Dependencies
+node_modules/
+/ui/node_modules/
+
+# Build output
+/dist/
+/dist-ssr/
+
+# Keep the compiled browser UI
+!/ui/dist/
+!/ui/dist/**
+
+# Local files and environment
 *.local
 .env
 .env.*
 !.env.example
+
+# Rust build output
 target/
 **/target/
 
-# Editor directories and files
+# Editor files
 .vscode/*
 !.vscode/extensions.json
-.idea
+.idea/
 .DS_Store
 *.suo
 *.ntvs*
 *.njsproj
 *.sln
 *.sw?
+
 # Secrets and signing credentials
-.env
-.env.*
-!.env.example
 *.pem
 *.key
 *.p12

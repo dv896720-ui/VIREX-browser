@@ -1,0 +1,15 @@
+{
+  "name": "virex-browser-ui",
+  "version": "2.0.0",
+  "private": true,
+  "description": "VIREX Browser V2.0 - giao diện shell (HTML/CSS/TypeScript), bundle thành một file dist/index.html",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "typescript": "^5.7.2"
+  }
+}
