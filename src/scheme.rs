@@ -28,7 +28,7 @@ wrap_scheme_handler_factory! {
             let url = request.map(|r| CefString::from(&r.url()).to_string()).unwrap_or_default();
             let low = url.to_ascii_lowercase();
             if low.starts_with("virexui://") {
-                return make_resource(SHELL_HTML.as_bytes().to_vec(), "text/html; charset=utf-8");
+                return make_resource(SHELL_HTML.as_bytes().to_vec(), "text/html");
             }
             if low.starts_with("virex://wallpaper/") {
                 let (bytes, mime) = {
