@@ -121,7 +121,7 @@ Tham khảo thư mục `docs/` để biết thêm thông tin kỹ thuật.
 | Phiên bản | Thay đổi | Trạng thái |
 |---|---|---|
 | V1.1.0 | Kiến trúc tiền nhiệm sử dụng Tauri | Legacy |
-| V2.0 | Tái cấu trúc sang Rust + CEF 158 | Đang phát triển |
+| V2.0 | Tái cấu trúc sang Rust + CEF 158 | Đã phát hành |
 
 VIREX Browser 2.0 không đơn thuần là một bản cập nhật giao diện. Đây là bước chuyển đổi kiến trúc của toàn bộ dự án.
 
