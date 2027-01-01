@@ -2,7 +2,9 @@
 
 ### THE GENTLEMAN EDITION
 
-**Một trải nghiệm duyệt web tinh giản. Sự hồi sinh của VIREX Browser.**
+**Một trải nghiệm duyệt web hoàn toàn mới. Sự hồi sinh của VIREX Browser.**
+
+Hồi sinh dự án sau 3 tháng pause the project.
 
 VIREX Browser 2.0 là trình duyệt desktop dành cho Windows, được phát triển với định hướng hiệu năng, tính ổn định và trải nghiệm giao diện được chăm chút.
 
