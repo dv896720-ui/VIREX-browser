@@ -1,12 +1,12 @@
 ﻿Unicode true
 !include "MUI2.nsh"
 
-!define ROOT "${__FILEDIR__}\.."
-!define APP_ICON "${ROOT}\assets\branding\icons\icon.ico"
-!define APP_DIST "${ROOT}\dist"
+!define ROOT "$%GITHUB_WORKSPACE%"
+!define APP_ICON "$%GITHUB_WORKSPACE%\assets\branding\icons\icon.ico"
+!define APP_DIST "$%GITHUB_WORKSPACE%\dist"
 
 Name "VIREX Browser 2.0"
-OutFile "${ROOT}\installer-output\VIREX-Browser-2.0-Setup.exe"
+OutFile "$%GITHUB_WORKSPACE%\installer-output\VIREX-Browser-2.0-Setup.exe"
 InstallDir "$PROGRAMFILES64\VIREX Browser"
 RequestExecutionLevel admin
 SetCompressor /SOLID lzma
@@ -47,3 +47,4 @@ Section "Uninstall"
     DeleteRegKey HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\VIREX Browser"
     RMDir /r "$INSTDIR"
 SectionEnd
+
