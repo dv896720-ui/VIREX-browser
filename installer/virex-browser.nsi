@@ -1,18 +1,20 @@
 ﻿Unicode true
 !include "MUI2.nsh"
 
-!cd "${__FILEDIR__}\.."
+!define ROOT "${__FILEDIR__}\.."
+!define APP_ICON "${ROOT}\assets\branding\icons\icon.ico"
+!define APP_DIST "${ROOT}\dist"
 
 Name "VIREX Browser 2.0"
-OutFile "installer-output\VIREX-Browser-2.0-Setup.exe"
+OutFile "${ROOT}\installer-output\VIREX-Browser-2.0-Setup.exe"
 InstallDir "$PROGRAMFILES64\VIREX Browser"
 RequestExecutionLevel admin
 SetCompressor /SOLID lzma
 BrandingText "VIREX Browser 2.0"
 
 !define MUI_ABORTWARNING
-!define MUI_ICON "..\assets\branding\icons\icon.ico"
-!define MUI_UNICON "..\assets\branding\icons\icon.ico"
+!define MUI_ICON "${APP_ICON}"
+!define MUI_UNICON "${APP_ICON}"
 
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_DIRECTORY
@@ -24,7 +26,7 @@ BrandingText "VIREX Browser 2.0"
 
 Section "Install"
     SetOutPath "$INSTDIR"
-    File /r "dist\*"
+    File /r "${APP_DIST}\*"
 
     CreateDirectory "$SMPROGRAMS\VIREX Browser"
     CreateShortcut "$SMPROGRAMS\VIREX Browser\VIREX Browser.lnk" "$INSTDIR\virex.exe"
@@ -45,5 +47,3 @@ Section "Uninstall"
     DeleteRegKey HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\VIREX Browser"
     RMDir /r "$INSTDIR"
 SectionEnd
-
-
