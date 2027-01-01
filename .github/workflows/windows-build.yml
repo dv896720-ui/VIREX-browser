@@ -1,4 +1,4 @@
-﻿name: VIREX Browser - Windows Build
+﻿name: VIREX Browser - Windows Installer
 
 on:
   push:
@@ -7,11 +7,11 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-windows:
-    name: Build Windows x64
+    name: Build Windows x64 Installer
     runs-on: windows-2022
     timeout-minutes: 90
 
@@ -34,11 +34,13 @@ jobs:
           cache: npm
           cache-dependency-path: ui/package-lock.json
 
-      - name: Install CMake and Ninja
+      - name: Install CMake, Ninja and NSIS
+        shell: pwsh
         run: |
-          choco install cmake ninja -y --no-progress
+          choco install cmake ninja nsis -y --no-progress
           "C:\Program Files\CMake\bin" | Out-File -FilePath $env:GITHUB_PATH -Append
           "C:\Program Files\Ninja" | Out-File -FilePath $env:GITHUB_PATH -Append
+          "${env:ProgramFiles(x86)}\NSIS" | Out-File -FilePath $env:GITHUB_PATH -Append
 
       - name: Build UI
         shell: pwsh
@@ -54,14 +56,29 @@ jobs:
           . .\scripts\env.ps1
           cargo build --release
 
-      - name: Package application
+      - name: Package application runtime
         shell: cmd
         run: package.bat
 
-      - name: Upload Windows x64 artifact
+      - name: Build Windows installer
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force installer-output | Out-Null
+          makensis /V3 installer/virex-browser.nsi
+          if (!(Test-Path "installer-output/VIREX-Browser-2.0-Setup.exe")) {
+            throw "Installer was not generated."
+          }
+
+      - name: Upload installer
         uses: actions/upload-artifact@v4
         with:
-          name: VIREX-Browser-2.0-Windows-x64
-          path: dist/
+          name: VIREX-Browser-2.0-Setup-Windows-x64
+          path: installer-output/VIREX-Browser-2.0-Setup.exe
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: installer-output/VIREX-Browser-2.0-Setup.exe
