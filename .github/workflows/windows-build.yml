@@ -64,13 +64,16 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force installer-output | Out-Null
-          if (!(Test-Path "assets/branding/icons/icon.ico")) { throw "Missing installer icon" }
-      if (!(Test-Path "dist/virex.exe")) { throw "Missing packaged application: dist/virex.exe" }
-      makensis /V3 installer/virex-browser.nsi
+          if (!(Test-Path "assets/branding/icons/icon.ico")) {
+            throw "Missing installer icon"
+          }
+          if (!(Test-Path "dist/virex.exe")) {
+            throw "Missing packaged application: dist/virex.exe"
+          }
+          makensis /V3 installer/virex-browser.nsi
           if (!(Test-Path "installer-output/VIREX-Browser-2.0-Setup.exe")) {
             throw "Installer was not generated."
           }
-
       - name: Upload installer
         uses: actions/upload-artifact@v4
         with:
@@ -84,4 +87,5 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: installer-output/VIREX-Browser-2.0-Setup.exe
+
 
