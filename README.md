@@ -2,7 +2,7 @@
 
 ### THE GENTLEMAN EDITION
 
-**Một trải nghiệm duyệt web hoàn toàn mới. Sự hồi sinh của VIREX Browser.**
+**Sự hồi sinh của VIREX Browser.Và một trải nghiệm duyệt web hoàn toàn mới**
 
 Hồi sinh dự án sau 3 tháng pause the project.
 
