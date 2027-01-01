@@ -11,8 +11,8 @@ SetCompressor /SOLID lzma
 BrandingText "VIREX Browser 2.0"
 
 !define MUI_ABORTWARNING
-!define MUI_ICON "${__FILEDIR__}\..\assets\branding\icons\icon.ico"
-!define MUI_UNICON "${__FILEDIR__}\..\assets\branding\icons\icon.ico"
+!define MUI_ICON "..\assets\branding\icons\icon.ico"
+!define MUI_UNICON "..\assets\branding\icons\icon.ico"
 
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_DIRECTORY
@@ -45,4 +45,5 @@ Section "Uninstall"
     DeleteRegKey HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\VIREX Browser"
     RMDir /r "$INSTDIR"
 SectionEnd
+
 
