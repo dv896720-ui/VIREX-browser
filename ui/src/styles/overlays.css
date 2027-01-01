@@ -184,7 +184,7 @@
 }
 
 .modal-head-ico {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .modal-head-ico.is-danger {
@@ -313,7 +313,7 @@
 
 .find-case.is-on {
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 /* Toasts */
@@ -357,7 +357,7 @@
 
 .toast[data-level="success"] .toast-ico { color: var(--success); }
 .toast[data-level="error"] .toast-ico { color: var(--danger); }
-.toast[data-level="info"] .toast-ico { color: var(--accent); }
+.toast[data-level="info"] .toast-ico { color: var(--accent-text); }
 
 .toast-msg {
   flex: 1;
@@ -448,7 +448,7 @@
 }
 
 .ob-theme-chip.is-active {
-  border-color: var(--accent);
+  border-color: var(--accent-text);
   background: var(--accent-soft);
 }
 
@@ -496,4 +496,35 @@
 .ob-foot small {
   color: var(--text-3);
   font-size: 11.5px;
+}
+
+
+/* VIREX — Bo góc đồng bộ & Background Blur thật cho bề mặt nổi */
+.menu,
+.findbar {
+  background: var(--bg-popover-blur, var(--bg-popover));
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(var(--shadow-rgb), var(--shadow-alpha));
+  -webkit-backdrop-filter: blur(var(--blur));
+  backdrop-filter: blur(var(--blur));
+}
+
+.modal,
+.toast {
+  background: var(--bg-popover-solid, var(--bg-surface));
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 10px 28px rgba(var(--shadow-rgb), var(--shadow-alpha));
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .menu,
+  .findbar {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--bg-popover-solid, var(--bg-surface));
+  }
 }

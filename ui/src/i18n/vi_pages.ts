@@ -379,6 +379,17 @@ export const viPages = {
   'dl.completedAt': 'Hoàn tất lúc {time}',
   'dl.startedAt': 'Bắt đầu lúc {time}',
   'dl.percent': '{n}%',
+  'dl.search': 'Tìm tải xuống',
+  'dl.filter': 'Lọc tải xuống',
+  'dl.filterAll': 'Tất cả',
+  'dl.filterActive': 'Đang tải',
+  'dl.filterCompleted': 'Đã xong',
+  'dl.filterFailed': 'Thất bại',
+  'dl.noResults': 'Không có tải xuống phù hợp',
+  'dl.noResultsDesc': 'Thử tìm kiếm hoặc lọc khác.',
+  'dl.retry': 'Thử lại',
+  'dl.openAll': 'Xem tất cả tải xuống',
+  'dl.speed': '{size}/giây',
 
   // Trang Giới thiệu
   'ab.version': 'Phiên bản {v}',

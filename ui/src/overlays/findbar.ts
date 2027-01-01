@@ -100,6 +100,8 @@ export function openFindBar(): void {
   if (!bar || !input) return;
   isOpen = true;
   bar.hidden = false;
+  bar.classList.remove('is-closing');
+  bar.classList.add('is-open');
   input.focus({ preventScroll: true });
   input.select();
   if (input.value) sendFind(true);
@@ -108,13 +110,22 @@ export function openFindBar(): void {
 
 export function closeFindBar(): void {
   if (!bar || !isOpen) return;
+  const el = bar;
+  const inputEl = input;
   isOpen = false;
-  bar.hidden = true;
+  el.classList.add('is-closing');
+  el.style.pointerEvents = 'none';
+  window.setTimeout(() => {
+    if (isOpen) return;
+    el.hidden = true;
+    el.classList.remove('is-closing', 'is-open');
+    el.style.pointerEvents = '';
+  }, 190);
   if (findTimer !== null) { window.clearTimeout(findTimer); findTimer = null; }
-  if (lastSent || (input?.value ?? '')) stopFind();
+  if (lastSent || (inputEl?.value ?? '')) stopFind();
   matches = 0;
   activeMatch = 0;
-  if (input) input.blur();
+  if (inputEl) inputEl.blur();
 }
 
 export function isFindBarOpen(): boolean {

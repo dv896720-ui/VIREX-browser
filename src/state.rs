@@ -149,6 +149,7 @@ pub struct WindowRt {
     pub client_origin_px: (i32, i32),
 }
 
+#[derive(Clone)]
 pub struct WallpaperRt {
     pub bytes: Vec<u8>,
     pub mime: String,
@@ -358,7 +359,7 @@ impl AppState {
     pub fn frequent_sites(&self) -> Vec<FreqSite> {
         use std::collections::HashMap as Map;
         let mut map: Map<String, FreqSite> = Map::new();
-        for h in &self.data.history {
+        for h in self.data.history.iter().take(500) {
             if !(h.url.starts_with("http://") || h.url.starts_with("https://")) {
                 continue;
             }

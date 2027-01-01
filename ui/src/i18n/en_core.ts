@@ -55,6 +55,7 @@ export const enCore: Record<keyof typeof viCore, string> = {
   'tab.groupWith': 'Add to group',
   'tab.groupEdit': 'Rename group…',
   'tab.groupRemove': 'Delete group',
+  'tab.manageGroups': 'Manage groups',
   'tab.audio': 'Playing audio',
   'tab.loading': 'Loading…',
   'tab.untitled': 'New tab',

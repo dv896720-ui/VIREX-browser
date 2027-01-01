@@ -67,7 +67,7 @@ function basePalette(s: Settings, mode: ResolvedMode): BasePalette {
       page: dark ? mix(bg, '#000000', 0.16) : mix(bg, surface, 0.42),
       text,
       text2: mix(text, bg, 0.34),
-      text3: mix(text, bg, 0.52),
+      text3: mix(text, bg, 0.42),
     };
   }
   if (mode === 'dark') {
@@ -80,7 +80,7 @@ function basePalette(s: Settings, mode: ResolvedMode): BasePalette {
       page: mix(variant.bg, '#000000', 0.2),
       text: variant.text,
       text2: mix(variant.text, variant.bg, 0.32),
-      text3: mix(variant.text, variant.bg, 0.5),
+      text3: mix(variant.text, variant.bg, 0.42),
     };
   }
   const { variant } = resolveThemeVariant(false);
@@ -91,8 +91,8 @@ function basePalette(s: Settings, mode: ResolvedMode): BasePalette {
     surface2: mix(variant.surface, variant.text, 0.045),
     page: mix(variant.bg, variant.surface, 0.55),
     text: variant.text,
-    text2: mix(variant.text, variant.bg, 0.36),
-    text3: mix(variant.text, variant.bg, 0.54),
+    text2: mix(variant.text, variant.bg, 0.34),
+    text3: mix(variant.text, variant.bg, 0.38),
   };
 }
 
@@ -105,8 +105,10 @@ export function applyTheme(input: ThemeInput): void {
   const dark = p.dark;
   const accent = s.accent;
 
-  const translucent = backdropOn(s, input.system);
-  const chromeAlpha = translucent ? (dark ? 0.8 : 0.84) : 1;
+  // Chrome luôn đục để không lấy hình nền Desktop Windows làm nền/blur.
+  // Blur thật chỉ áp dụng cho menu/dropdown/gợi ý trên nội dung nội bộ của VIREX.
+  const translucent = false;
+  const chromeAlpha = 1;
 
   // Pha màu hình nền vào chrome khi bật wallpaperInUi và có hình nền.
   let chromeHex = p.bg;
@@ -140,6 +142,7 @@ export function applyTheme(input: ThemeInput): void {
   set('--accent-soft', rgbaStr(accent, dark ? 0.22 : 0.11));
   set('--accent-soft-2', rgbaStr(accent, dark ? 0.34 : 0.18));
   set('--accent-contrast', contrastText(accent));
+  set('--accent-text', dark ? mix(accent, '#ffffff', 0.45) : accent);
   set('--accent-border', rgbaStr(accent, dark ? 0.55 : 0.42));
 
   // Nền & bề mặt
@@ -162,8 +165,9 @@ export function applyTheme(input: ThemeInput): void {
   set('--bg-tab-active', translucent ? rgbaStr(tabActiveHex, 0.94) : tabActiveHex);
   set('--bg-tab-hover', a(dark ? 0.06 : 0.045));
   const popHex = dark ? mix(p.surface, chromeHex, 0.15) : mix(p.surface, p.bg, 0.12);
-  set('--bg-popover', translucent ? rgbaStr(popHex, 0.9) : popHex);
+  set('--bg-popover', popHex);
   set('--bg-popover-solid', popHex);
+  set('--bg-popover-blur', rgbaStr(popHex, 0.9));
   set('--bg-page', p.page);
   set('--bg-surface', p.surface);
   set('--bg-surface-2', p.surface2);
@@ -193,10 +197,10 @@ export function applyTheme(input: ThemeInput): void {
   set('--danger-hover', dark ? '#f79595' : '#b83232');
   set('--danger-soft', dark ? 'rgba(240, 122, 122, 0.16)' : 'rgba(207, 63, 63, 0.1)');
   set('--danger-contrast', '#ffffff');
-  set('--success', dark ? '#55c08d' : '#23895a');
-  set('--success-soft', dark ? 'rgba(85, 192, 141, 0.16)' : 'rgba(35, 137, 90, 0.1)');
-  set('--warning', dark ? '#e2ab52' : '#b0731a');
-  set('--warning-soft', dark ? 'rgba(226, 171, 82, 0.16)' : 'rgba(176, 115, 26, 0.11)');
+  set('--success', dark ? '#55c08d' : '#1f7a4f');
+  set('--success-soft', dark ? 'rgba(85, 192, 141, 0.16)' : 'rgba(31, 122, 79, 0.1)');
+  set('--warning', dark ? '#e2ab52' : '#8f5b10');
+  set('--warning-soft', dark ? 'rgba(226, 171, 82, 0.16)' : 'rgba(143, 91, 16, 0.11)');
 
   // Bóng
   const shadowRgb = dark ? '0, 0, 0' : rgbTriplet(mix(p.text, '#000000', 0.55));
@@ -217,8 +221,8 @@ export function applyTheme(input: ThemeInput): void {
   set('--blur-side', Math.round(blurPx(s) * 0.6) + 'px');
   const ms = animMs(s);
   set('--anim-ms', ms + 'ms');
-  set('--anim-fast', Math.round(ms * 0.6) + 'ms');
-  set('--anim-slow', Math.round(ms * 1.5) + 'ms');
+  set('--anim-fast', Math.max(100, Math.round(ms * 0.6)) + 'ms');
+  set('--anim-slow', Math.min(260, Math.max(180, Math.round(ms * 1.5))) + 'ms');
 
   // Mật độ
   const space = s.density === 'compact' ? 0.88 : s.density === 'spacious' ? 1.14 : 1;

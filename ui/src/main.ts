@@ -4,6 +4,7 @@ import './styles/chrome.css';
 import './styles/overlays.css';
 import './styles/pages.css';
 import './styles/settings.css';
+import './styles/motion.css';
 
 import type { VirexEvent, VirexWindow } from './types';
 import { api, errorMessage } from './api';
@@ -26,11 +27,11 @@ import {
   switchTabByOffset, toggleBookmarkCurrent,
 } from './actions';
 import { parseInternal, type SettingsSection } from './util';
-import { renderNewtabPage } from './pages/newtab';
+import { renderNewtabPage, updateNewtabClock } from './pages/newtab';
 import { renderSettingsPage } from './pages/settings';
 import { renderBookmarksPage } from './pages/bookmarks';
 import { renderHistoryPage } from './pages/history';
-import { renderDownloadsPage } from './pages/downloads';
+import { renderDownloadsPage, refreshDownloadsResults } from './pages/downloads';
 import { renderAboutPage } from './pages/about';
 
 const win = window as VirexWindow;
@@ -150,8 +151,26 @@ function mount(isMock: boolean): void {
   app.appendChild(shellRoot);
   overlays.appendChild(onboarding.el);
 
+  let lastPageKey = '';
+  let hasRenderedPage = false;
+  let chromeDirty = true;
+  let pageDirty = true;
+  let dlDirty = false;
+  let raf = 0;
+
   function renderActivePage(): void {
     const tab = store.activeTab();
+    const pageKey = tab?.internal ? tab.url : '';
+    if (pageKey !== lastPageKey) {
+      lastPageKey = pageKey;
+      if (pageKey && hasRenderedPage) {
+        pageHost.classList.remove('is-entering');
+        void pageHost.offsetWidth;
+        pageHost.classList.add('is-entering');
+        window.setTimeout(() => pageHost.classList.remove('is-entering'), 240);
+      }
+      hasRenderedPage = true;
+    }
     if (!tab || !tab.internal) {
       pageHost.hidden = true;
       if (mockBackdrop) mockBackdrop.hidden = false;
@@ -192,9 +211,69 @@ function mount(isMock: boolean): void {
     bookmarksbar.render();
     onboarding.render();
     renderActivePage();
+    chromeDirty = false;
+    pageDirty = false;
+    dlDirty = false;
   }
 
-  watch(['ready', 'settings', 'layout', 'tabs', 'wallpaper', 'bookmarks', 'history', 'downloads', 'frequent', 'system', 'systemTheme'], renderAll);
+  function requestRender(mode: 'all' | 'chrome' | 'page' | 'dl'): void {
+    if (mode === 'all') {
+      chromeDirty = true;
+      pageDirty = true;
+    } else if (mode === 'chrome') {
+      chromeDirty = true;
+    } else if (mode === 'page') {
+      pageDirty = true;
+    } else {
+      dlDirty = true;
+    }
+    if (raf) return;
+    raf = window.requestAnimationFrame(() => {
+      raf = 0;
+      if (chromeDirty) {
+        sidebar.render();
+        tabbar.render();
+        toolbar.render();
+        bookmarksbar.render();
+        onboarding.render();
+        chromeDirty = false;
+      }
+      if (pageDirty) {
+        renderActivePage();
+        pageDirty = false;
+      }
+      if (dlDirty) {
+        dlDirty = false;
+        refreshDownloadsResults();
+        toolbar.render();
+      }
+    });
+  }
+
+  watch(['ready', 'settings', 'tabs'], () => requestRender('all'));
+  watch(['layout'], () => requestRender('chrome'));
+  watch(['wallpaper'], () => {
+    const url = store.activeTab()?.url || '';
+    if (url.startsWith('virex://newtab') || url.startsWith('virex://settings')) requestRender('page');
+  });
+  watch(['bookmarks'], () => {
+    const url = store.activeTab()?.url || '';
+    if (url.startsWith('virex://bookmarks') || url.startsWith('virex://settings')) requestRender('page');
+  });
+  watch(['history'], () => {
+    const url = store.activeTab()?.url || '';
+    if (url.startsWith('virex://history') || url.startsWith('virex://settings')) requestRender('page');
+  });
+  watch(['frequent'], () => {
+    const url = store.activeTab()?.url || '';
+    if (url.startsWith('virex://newtab') || url.startsWith('virex://settings')) requestRender('page');
+  });
+  watch(['downloads'], () => {
+    const url = store.activeTab()?.url || '';
+    if (url.startsWith('virex://downloads')) requestRender('dl');
+    else if (url.startsWith('virex://settings')) requestRender('page');
+    else if (toolbar.downloadsPopoverOpen()) toolbar.render();
+  });
 
   // Theo dõi chế độ sáng/tối hệ thống
   try {
@@ -202,17 +281,13 @@ function mount(isMock: boolean): void {
     mq.addEventListener('change', (e) => store.setSystemTheme(e.matches ? 'dark' : 'light'));
   } catch { /* ignore */ }
 
-  // Cập nhật đồng hồ trên trang tab mới
+  // Cập nhật đồng hồ/ngày trên trang thẻ mới mỗi giây.
   window.setInterval(() => {
     const tab = store.activeTab();
     if (tab?.url === 'virex://newtab' && !pageHost.hidden) {
-      const clock = pageHost.querySelector('.nt-clock');
-      if (clock) {
-        const d = new Date();
-        clock.textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
-      }
+      updateNewtabClock(pageHost);
     }
-  }, 30_000);
+  }, 1000);
 
   // Phím tắt toàn cục trong shell
   document.addEventListener('keydown', (e) => {

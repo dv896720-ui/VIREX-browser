@@ -172,7 +172,10 @@ interface DownloadItem {
   received: number; total: number;         // total = -1 nếu không rõ
   state: 'progress' | 'paused' | 'done' | 'cancelled' | 'interrupted';
   startedAt: number; completedAt: number | null;
+  speed: number;                           // bytes/giây; 0 nếu không có/unknown
+  mime: string;                            // MIME type; '' nếu không rõ
 }
+// Dữ liệu JSON cũ có thể thiếu speed/mime; Rust dùng serde default (0 / '') và UI cũng chấp nhận trường optional.
 interface FreqSite { url: string; title: string; count: number; favicon: string | null; }
 interface WallpaperInfo {
   active: boolean;          // settings.desktopWallpaper && có ảnh
@@ -303,6 +306,7 @@ Rust phát `history` (300 mục mới nhất) sau khi xoá.
 |---|---|---|
 | `downloads.pause` | `{ id: string }` | `{}` |
 | `downloads.resume` | `{ id: string }` | `{}` |
+| `downloads.retry` | `{ id: string }` | `{}` — thử lại mục tạm dừng/lỗi/huỷ qua callback CEF; trả lỗi nếu không có callback |
 | `downloads.cancel` | `{ id: string }` | `{}` |
 | `downloads.remove` | `{ id: string }` | `{}` |
 | `downloads.clear` | `{}` | `{}` — xoá các mục đã xong/huỷ/lỗi khỏi lịch sử (không xoá file) |
@@ -340,7 +344,7 @@ Các URL nội bộ và nội dung:
 - `virex://settings` (và `virex://settings/<section>`) — Cài đặt gồm 12 mục, điều hướng bên trái (trong vùng nội dung): `overview` (Tổng quan), `appearance` (Giao diện), `personalization` (Cá nhân hoá), `search` (Công cụ tìm kiếm), `tabs` (Thẻ), `bookmarks` (Dấu trang → mở trang quản lý), `history` (Lịch sử → mở trang quản lý / nút xoá), `downloads` (Tải xuống), `privacy` (Quyền riêng tư và bảo mật), `performance` (Hiệu năng), `language` (Ngôn ngữ), `about` (Giới thiệu VIREX). Mọi điều khiển phải hoạt động thật (gọi lệnh IPC tương ứng), không nút giả. Có nút "Khôi phục cài đặt giao diện mặc định" (chỉ ở Giao diện/Cá nhân hoá).
 - `virex://bookmarks` — Quản lý dấu trang: thêm/xoá/sửa tên & địa chỉ, thư mục (tạo, đổi tên, xoá), sắp xếp (kéo thả hoặc nút lên/xuống — cập nhật bằng `bookmarks.reorder`), nhập/xuất JSON.
 - `virex://history` — Tìm kiếm, nhóm theo thời gian (Hôm nay, Hôm qua, Tuần này, Cũ hơn), xoá từng mục, xoá toàn bộ (theo khoảng thời gian), bấm để mở.
-- `virex://downloads` — Danh sách đang tải (tiến độ, thanh tiến trình), tạm dừng/tiếp tục, huỷ, mở tệp, mở thư mục chứa, xoá khỏi lịch sử, mở thư mục tải mặc định, đổi thư mục tải.
+- `virex://downloads` — Danh sách tải xuống có tìm kiếm, lọc Đang tải/Đã xong/Thất bại, trạng thái/tiến độ/tốc độ/type (EXE/PDF/ZIP…), tạm dừng/tiếp tục/thử lại, mở tệp/thư mục chứa, xoá khỏi lịch sử, mở thư mục tải mặc định, đổi thư mục tải. Popover thanh công cụ hiển thị mục đang tải + 3 mục gần nhất và cho tạm dừng/tiếp tục/thử lại.
 - `virex://about` — Logo, phiên bản, thông số engine (từ `system`), giấy phép (CEF/Chromium BSD, Rust MIT/Apache), lời giới thiệu tiếng Việt.
 - **Onboarding** (khi `settings.onboardingDone === false`): lớp phủ toàn màn hình (che cả chrome, nền đục) chào mừng VIREX, chọn màu nhấn + Sáng/Tối/Theo hệ thống, giới thiệu tính năng; nút "Bắt đầu sử dụng" → `settings.set { onboardingDone: true, ...lựa chọn }`.
 - **Thanh địa chỉ**: hiển thị URL hiện tại; khi focus → chọn toàn bộ, gõ để tìm gợi ý (`suggest.query`, debounce ~120ms) gồm: dòng "Tìm kiếm ..." / "Truy cập ..." + lịch sử + dấu trang + gợi ý từ xa; điều hướng bằng ↑/↓, chọn bằng Enter/click, Esc đóng. Hiển thị biểu tượng bảo mật (ổ khoá cho https, cảnh báo cho http, thông tin cho trang nội bộ). Nút ★ thêm/bỏ dấu trang tab hiện tại.

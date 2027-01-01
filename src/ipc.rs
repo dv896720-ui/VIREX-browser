@@ -861,6 +861,24 @@ fn dispatch(cmd: &str, args: &Value) -> String {
             if let Some(c) = cb { c.resume(); }
             ok_resp(json!({}))
         }
+        "downloads.retry" => {
+            let id = str_arg(args, "id");
+            let resumed = with_state(|s| {
+                match s.downloads_rt.get(id) {
+                    Some(rt) => rt.cb.as_ref().map(|c| {
+                        c.resume();
+                        true
+                    }),
+                    None => None,
+                }
+                .unwrap_or(false)
+            });
+            if resumed {
+                ok_resp(json!({}))
+            } else {
+                err_resp("Không thể thử lại tải này")
+            }
+        }
         "downloads.cancel" => {
             let id = str_arg(args, "id");
             let cb = { let g = st().lock().unwrap(); g.downloads_rt.get(id).and_then(|r| r.cb.clone()) };

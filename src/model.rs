@@ -328,6 +328,10 @@ pub struct DownloadItem {
     pub state: String, // progress | paused | done | cancelled | interrupted
     pub started_at: i64,
     pub completed_at: Option<i64>,
+    #[serde(default)]
+    pub speed: i64,
+    #[serde(default)]
+    pub mime: String,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

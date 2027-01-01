@@ -1,11 +1,12 @@
-// Trang thẻ mới (virex://newtab) — logo VIREX, lời chào, đồng hồ, ngày tháng, tìm kiếm, thường truy cập, dấu trang, vừa truy cập.
+// Trang thẻ mới (virex://newtab) — logo VIREX, đồng hồ/ngày, thanh tìm kiếm,
+// thường truy cập, dấu trang, vừa truy cập. Nền tuỳ chọn của người dùng.
 import { h, clear } from '../dom';
 import { brandMark, icon } from '../icons';
 import { t } from '../i18n';
 import { store } from '../state';
 import { navigate, openInternal, openUrl } from '../actions';
 import {
-  cssUrl, engineDisplayName, formatClock, formatDateLong, hostOf, hueFromString, safeBgUrl, safeFavicon,
+  cssUrl, engineDisplayName, formatClock, formatDateLong, hostOf, hueFromString, mix, safeBgUrl, safeFavicon,
 } from '../util';
 
 function greetingKey(hour: number): string {
@@ -42,73 +43,115 @@ function siteTile(title: string, url: string, favUrl: string | null): HTMLElemen
   );
 }
 
+function section(
+  title: string,
+  linkLabel: string | null,
+  linkAction: (() => void) | null,
+  body: HTMLElement,
+): HTMLElement {
+  const head = h('div', { class: 'nt-section-head' },
+    h('h2', { class: 'nt-section-title', text: title }),
+  );
+  if (linkLabel && linkAction) {
+    head.appendChild(h('button', {
+      class: 'nt-section-link',
+      attrs: { type: 'button' },
+      text: linkLabel,
+      on: { click: linkAction },
+    }));
+  }
+  const sec = h('section', { class: 'nt-section' });
+  sec.appendChild(head);
+  sec.appendChild(body);
+  return sec;
+}
+
+function emptyState(message: string): HTMLElement {
+  return h('div', {
+    class: 'card',
+    style: { textAlign: 'center', color: 'var(--text-2)' },
+    text: message,
+  });
+}
+
+export function updateNewtabClock(root: HTMLElement): void {
+  const s = store.state.settings;
+  const now = new Date();
+  const clock = root.querySelector('.nt-clock');
+  if (clock && s.newtabShowClock) clock.textContent = formatClock(now);
+  const date = root.querySelector('.nt-date');
+  if (date && (s.newtabShowClock || s.newtabShowDate)) {
+    const meta: string[] = [];
+    if (s.newtabShowDate) meta.push(formatDateLong(now, s.language));
+    if (s.newtabShowClock) meta.push(t(greetingKey(now.getHours())));
+    date.textContent = meta.join(' · ');
+  }
+}
+
 export function renderNewtabPage(root: HTMLElement): void {
   clear(root);
   const s = store.state.settings;
-  const wp = store.state.wallpaper;
   const now = new Date();
 
   const page = h('div', { class: `nt-page layout-${s.newtabLayout}` });
-
-  // Background layer
-  let hasBgImage = false;
   const bg = h('div', { class: 'nt-bg' });
   const dim = h('div', { class: 'nt-dim' });
+  const wp = store.state.wallpaper;
+  const isDark = document.documentElement.dataset.mode === 'dark';
 
-  if (s.newtabBackground === 'accent') {
-    bg.style.background = `linear-gradient(135deg, ${s.accent}22 0%, ${s.accent}0a 55%, var(--bg-page) 100%)`;
-  } else if (s.newtabBackground === 'custom' && s.newtabBgImage) {
-    const safe = safeBgUrl(s.newtabBgImage);
-    if (safe) {
-      bg.style.backgroundImage = cssUrl(safe);
-      bg.style.backgroundSize = s.newtabBgFit === 'stretch' ? '100% 100%' : s.newtabBgFit === 'center' ? 'auto' : s.newtabBgFit;
-      bg.style.filter = `brightness(${s.newtabBrightness})`;
-      dim.style.background = `rgba(0,0,0,${(s.wallpaperDim / 100).toFixed(2)})`;
-      hasBgImage = true;
-    }
+  let hasImage = false;
+  const customSafe = s.newtabBackground === 'custom' ? safeBgUrl(s.newtabBgImage) : null;
+  const wpSafe = s.newtabBackground === 'wallpaper' ? safeBgUrl(wp.url) : null;
+
+  if (customSafe) {
+    bg.style.backgroundImage = cssUrl(customSafe);
+    bg.style.backgroundSize = s.newtabBgFit === 'stretch'
+      ? '100% 100%'
+      : s.newtabBgFit === 'center' ? 'auto' : s.newtabBgFit;
+    bg.style.filter = `brightness(${s.newtabBrightness})`;
+    const scrim = Math.max(0, Math.min(0.45, (1.05 - s.newtabBrightness) * 0.5));
+    dim.style.background = `rgba(15, 23, 42, ${scrim.toFixed(3)})`;
+    hasImage = true;
   } else if (s.newtabBackground === 'wallpaper' && wp.active) {
-    if (s.wallpaperColorsOnly) {
-      const c1 = wp.colors[0] ?? s.accent;
-      const c2 = wp.colors[1] ?? '#1f2d47';
-      bg.style.background = `linear-gradient(145deg, ${c1}55 0%, ${c2}55 100%)`;
-    } else {
-      const safe = safeBgUrl(wp.url);
-      if (safe) {
-        bg.style.backgroundImage = cssUrl(safe);
-        bg.style.backgroundSize = 'cover';
-        bg.style.filter = `brightness(${s.newtabBrightness})`;
-        dim.style.background = `rgba(0,0,0,${(s.wallpaperDim / 100).toFixed(2)})`;
-        hasBgImage = true;
-      }
+    if (s.wallpaperColorsOnly && wp.colors.length > 0) {
+      bg.style.background = mix(wp.colors[0], isDark ? '#0b1020' : '#ffffff', 0.82);
+    } else if (wpSafe) {
+      bg.style.backgroundImage = cssUrl(wpSafe);
+      bg.style.backgroundSize = 'cover';
+      bg.style.filter = `brightness(${s.newtabBrightness})`;
+      dim.style.background = `rgba(15, 23, 42, ${(s.wallpaperDim / 100).toFixed(2)})`;
+      hasImage = true;
     }
+  } else if (s.newtabBackground === 'accent') {
+    bg.style.background = `color-mix(in srgb, ${s.accent} 9%, var(--bg-page))`;
+  } else {
+    bg.style.background = 'var(--bg-page)';
   }
 
-  if (hasBgImage) page.classList.add('has-bg-image');
+  if (hasImage) page.classList.add('has-bg-image');
   page.append(bg, dim);
 
   const content = h('div', { class: 'nt-content' });
-
-  // Brand
   content.appendChild(h('div', { class: 'nt-brand' },
-    brandMark(36),
+    brandMark(34),
     h('span', { class: 'nt-brand-word', text: 'VIREX' }),
   ));
 
-  // Clock & date & greeting
   if (s.newtabShowClock || s.newtabShowDate) {
-    const hero = h('div', { class: 'nt-hero-time' });
-    if (s.newtabShowClock) {
-      hero.appendChild(h('div', { class: 'nt-clock', text: formatClock(now) }));
-    }
-    if (s.newtabShowDate) {
-      hero.appendChild(h('div', { class: 'nt-date', text: formatDateLong(now, s.language) }));
-    }
-    hero.appendChild(h('div', { class: 'nt-greeting', text: t(greetingKey(now.getHours())) }));
+    const hero = h('div', { class: 'nt-hero' });
+    if (s.newtabShowClock) hero.appendChild(h('div', { class: 'nt-clock', text: formatClock(now) }));
+    const meta: string[] = [];
+    if (s.newtabShowDate) meta.push(formatDateLong(now, s.language));
+    if (s.newtabShowClock) meta.push(t(greetingKey(now.getHours())));
+    hero.appendChild(h('div', { class: 'nt-date', text: meta.join(' · ') }));
     content.appendChild(hero);
   }
 
-  // Search box
-  if (s.newtabShowSearch || (!s.newtabShowClock && !s.newtabShowFrequent && !s.newtabShowBookmarks && !s.newtabShowRecent)) {
+  const showSections = s.newtabLayout !== 'minimal'
+    && (s.newtabShowFrequent || s.newtabShowBookmarks || s.newtabShowRecent);
+  const showSearch = s.newtabShowSearch || (!showSections && s.newtabLayout !== 'minimal');
+
+  if (showSearch) {
     const input = h('input', {
       class: 'nt-search-input',
       attrs: {
@@ -136,80 +179,53 @@ export function renderNewtabPage(root: HTMLElement): void {
     content.appendChild(h('div', { class: 'nt-search-wrap' }, form));
   }
 
-  // Frequent sites
+  const sections: HTMLElement[] = [];
   if (s.newtabLayout !== 'minimal' && s.newtabShowFrequent) {
-    const sec = h('section', { class: 'nt-section' });
-    sec.appendChild(h('div', { class: 'nt-section-head' },
-      h('h2', { class: 'nt-section-title', text: t('nt.frequent') }),
-    ));
     const list = store.state.frequent.slice(0, 8);
-    if (list.length > 0) {
-      const grid = h('div', { class: 'nt-grid' });
-      list.forEach((f) => grid.appendChild(siteTile(f.title, f.url, f.favicon)));
-      sec.appendChild(grid);
-    } else {
-      sec.appendChild(h('div', { class: 'card', style: { textAlign: 'center', color: 'var(--text-2)' }, text: t('nt.emptyFrequent') }));
-    }
-    content.appendChild(sec);
+    const body = list.length > 0
+      ? h('div', { class: 'nt-grid' }, ...list.map((f) => siteTile(f.title, f.url, f.favicon)))
+      : emptyState(t('nt.emptyFrequent'));
+    sections.push(section(t('nt.frequent'), null, null, body));
   }
 
-  // Bookmarks
   if (s.newtabLayout !== 'minimal' && s.newtabShowBookmarks) {
-    const sec = h('section', { class: 'nt-section' });
-    sec.appendChild(h('div', { class: 'nt-section-head' },
-      h('h2', { class: 'nt-section-title', text: t('nt.bookmarks') }),
-      h('button', {
-        class: 'nt-section-link',
-        attrs: { type: 'button' },
-        text: t('nt.manage'),
-        on: { click: () => { void openInternal('bookmarks'); } },
-      }),
-    ));
     const bms = store.state.bookmarks.slice(0, 8);
-    if (bms.length > 0) {
-      const grid = h('div', { class: 'nt-grid' });
-      bms.forEach((b) => grid.appendChild(siteTile(b.title, b.url, null)));
-      sec.appendChild(grid);
-    } else {
-      sec.appendChild(h('div', { class: 'card', style: { textAlign: 'center', color: 'var(--text-2)' }, text: t('nt.emptyBookmarks') }));
-    }
-    content.appendChild(sec);
+    const body = bms.length > 0
+      ? h('div', { class: 'nt-grid' }, ...bms.map((b) => siteTile(b.title, b.url, null)))
+      : emptyState(t('nt.emptyBookmarks'));
+    sections.push(section(
+      t('nt.bookmarks'),
+      t('nt.manage'),
+      () => { void openInternal('bookmarks'); },
+      body,
+    ));
   }
 
-  // Recent history
   if (s.newtabLayout !== 'minimal' && s.newtabShowRecent) {
-    const sec = h('section', { class: 'nt-section' });
-    sec.appendChild(h('div', { class: 'nt-section-head' },
-      h('h2', { class: 'nt-section-title', text: t('nt.recent') }),
-      h('button', {
-        class: 'nt-section-link',
-        attrs: { type: 'button' },
-        text: t('nt.allHistory'),
-        on: { click: () => { void openInternal('history'); } },
-      }),
-    ));
     const rec = store.state.history.slice(0, 6);
-    if (rec.length > 0) {
-      const list = h('div', { class: 'nt-recent-list' });
-      rec.forEach((r) => {
-        list.appendChild(h('button', {
-          class: 'nt-recent-item',
-          attrs: { type: 'button', title: r.url },
-          on: { click: () => { void openUrl(r.url); } },
-        },
-          icon('clock', 14),
-          h('span', { class: 'row-main' },
-            h('span', { class: 'row-title', text: r.title || hostOf(r.url) || r.url }),
-            h('span', { class: 'row-sub', text: hostOf(r.url) || r.url }),
-          ),
-        ));
-      });
-      sec.appendChild(list);
-    } else {
-      sec.appendChild(h('div', { class: 'card', style: { textAlign: 'center', color: 'var(--text-2)' }, text: t('nt.emptyRecent') }));
-    }
-    content.appendChild(sec);
+    const body = rec.length > 0
+      ? h('div', { class: 'nt-recent-list' }, ...rec.map((r) => h('button', {
+        class: 'nt-recent-item',
+        attrs: { type: 'button', title: r.url },
+        on: { click: () => { void openUrl(r.url); } },
+      },
+        icon('clock', 14),
+        h('span', { class: 'row-main' },
+          h('span', { class: 'row-title', text: r.title || hostOf(r.url) || r.url }),
+          h('span', { class: 'row-sub', text: hostOf(r.url) || r.url }),
+        ),
+      )))
+      : emptyState(t('nt.emptyRecent'));
+    sections.push(section(
+      t('nt.recent'),
+      t('nt.allHistory'),
+      () => { void openInternal('history'); },
+      body,
+    ));
   }
+
+  sections.forEach((el) => content.appendChild(el));
+  content.classList.toggle('nt-content--solo', sections.length === 0);
 
   page.appendChild(content);
 

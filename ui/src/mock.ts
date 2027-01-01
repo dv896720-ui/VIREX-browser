@@ -688,6 +688,16 @@ export function createMock(win: VirexWindow): MockController {
         if (d && d.state === 'paused') { d.state = 'progress'; emit(downloadsPayload()); persist(); }
         return {};
       }
+      case 'downloads.retry': {
+        const d = data.downloads.find((x) => x.id === a.id);
+        if (d && (d.state === 'paused' || d.state === 'interrupted' || d.state === 'cancelled')) {
+          d.state = 'progress';
+          if (d.total > 0) d.received = Math.max(0, d.received - Math.floor(d.total * 0.08));
+          emit(downloadsPayload());
+          persist();
+        }
+        return {};
+      }
       case 'downloads.cancel': {
         const d = data.downloads.find((x) => x.id === a.id);
         if (d && (d.state === 'progress' || d.state === 'paused')) { d.state = 'cancelled'; emit(downloadsPayload()); persist(); }

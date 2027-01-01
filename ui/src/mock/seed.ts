@@ -161,31 +161,43 @@ export function seedMockData(now = Date.now()): MockData {
       id: 'd-1', fileName: 'virex-setup-2.0.0.exe', path: 'C:\\Users\\Dung\\Downloads\\virex-setup-2.0.0.exe',
       url: 'https://github.com/virex-browser/releases/download/v2.0.0/virex-setup-2.0.0.exe',
       received: 52_400_000, total: 84_200_000, state: 'progress', startedAt: now - 40_000, completedAt: null,
+      speed: 4_200_000,
+      mime: 'application/vnd.microsoft.portable-executable',
     },
     {
       id: 'd-2', fileName: 'Bao-cao-quy-4-2026.pdf', path: 'C:\\Users\\Dung\\Downloads\\Bao-cao-quy-4-2026.pdf',
       url: 'https://example.com/files/bao-cao-quy-4-2026.pdf',
       received: 1_920_000, total: 4_800_000, state: 'paused', startedAt: now - 3 * hour, completedAt: null,
+      speed: 0,
+      mime: 'application/pdf',
     },
     {
       id: 'd-3', fileName: 'anh-nen-desktop-4k.jpg', path: 'C:\\Users\\Dung\\Downloads\\anh-nen-desktop-4k.jpg',
       url: 'https://images.example.com/wallpapers/anh-nen-desktop-4k.jpg',
       received: 9_437_184, total: 9_437_184, state: 'done', startedAt: now - day, completedAt: now - day + 95_000,
+      speed: 0,
+      mime: 'image/jpeg',
     },
     {
       id: 'd-4', fileName: 'hop-dong-mau-2026.docx', path: 'C:\\Users\\Dung\\Downloads\\hop-dong-mau-2026.docx',
       url: 'https://example.com/docs/hop-dong-mau-2026.docx',
       received: 284_672, total: 284_672, state: 'done', startedAt: now - 3 * day, completedAt: now - 3 * day + 12_000,
+      speed: 0,
+      mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     },
     {
       id: 'd-5', fileName: 'video-huong-dan-su-dung.mp4', path: 'C:\\Users\\Dung\\Downloads\\video-huong-dan-su-dung.mp4',
       url: 'https://cdn.example.com/videos/video-huong-dan-su-dung.mp4',
       received: 14_200_000, total: -1, state: 'cancelled', startedAt: now - 5 * day, completedAt: null,
+      speed: 0,
+      mime: 'video/mp4',
     },
     {
       id: 'd-6', fileName: 'tai-lieu-thiet-ke.zip', path: 'C:\\Users\\Dung\\Downloads\\tai-lieu-thiet-ke.zip',
       url: 'https://example.com/files/tai-lieu-thiet-ke.zip',
       received: 3_100_000, total: 12_800_000, state: 'interrupted', startedAt: now - 6 * day, completedAt: null,
+      speed: 0,
+      mime: 'application/zip',
     },
   ];
 

@@ -4,10 +4,8 @@ import { store } from '../state';
 import { t } from '../i18n';
 import { openMenu, type MenuItem } from './../overlays/menu';
 import { tabGroupFormDialog } from '../overlays/entityDialogs';
-import {
-  closeTab, duplicateTab, newTab, reload, removeGroup, reopenTab, setTabGroup, setTabPinned,
-} from '../actions';
-import { activateTab } from '../actions';
+import { activateTab, duplicateTab, newTab, reload, removeGroup, reopenTab, setTabGroup, setTabPinned } from '../actions';
+import { requestCloseTab } from './tabMotion';
 
 export function openTabContextMenu(tab: TabInfo, x: number, y: number): void {
   const tabs = store.state.tabs;
@@ -17,9 +15,10 @@ export function openTabContextMenu(tab: TabInfo, x: number, y: number): void {
 
   const groupItems: MenuItem[] = [
     {
-      label: t('tab.groupNew'),
-      icon: 'plus',
-      onSelect: () => { void tabGroupFormDialog({ tabId: tab.id }); },
+      label: t('tab.noGroup'),
+      icon: 'x',
+      checked: !tab.group,
+      onSelect: () => { void setTabGroup(tab.id, null); },
     },
   ];
   if (store.state.groups.length > 0) {
@@ -27,31 +26,61 @@ export function openTabContextMenu(tab: TabInfo, x: number, y: number): void {
     for (const g of store.state.groups) {
       groupItems.push({
         label: g.name,
+        icon: 'grid',
         checked: tab.group === g.id,
         onSelect: () => { void setTabGroup(tab.id, g.id); },
       });
     }
   }
-  if (tab.group) {
-    const curG = store.groupById(tab.group);
+  groupItems.push(
+    { type: 'separator' },
+    {
+      label: t('tab.groupNew'),
+      icon: 'plus',
+      onSelect: () => { void tabGroupFormDialog({ tabId: tab.id }); },
+    },
+  );
+  if (store.state.groups.length > 0) {
     groupItems.push({ type: 'separator' });
     groupItems.push({
-      label: t('tab.noGroup'),
-      icon: 'x',
-      onSelect: () => { void setTabGroup(tab.id, null); },
+      label: t('tab.manageGroups'),
+      icon: 'grid',
+      submenu: store.state.groups.map((g) => ({
+        label: g.name,
+        icon: 'grid',
+        submenu: [
+          {
+            label: t('tab.groupEdit'),
+            icon: 'edit',
+            onSelect: () => { void tabGroupFormDialog({ group: g }); },
+          },
+          {
+            label: t('tab.groupRemove'),
+            icon: 'trash',
+            danger: true,
+            onSelect: () => { void removeGroup(g.id); },
+          },
+        ],
+      })),
     });
+  }
+  if (tab.group) {
+    const curG = store.groupById(tab.group);
     if (curG) {
-      groupItems.push({
-        label: t('tab.groupEdit'),
-        icon: 'edit',
-        onSelect: () => { void tabGroupFormDialog({ group: curG }); },
-      });
-      groupItems.push({
-        label: t('tab.groupRemove'),
-        icon: 'trash',
-        danger: true,
-        onSelect: () => { void removeGroup(curG.id); },
-      });
+      groupItems.push(
+        { type: 'separator' },
+        {
+          label: t('tab.groupEdit'),
+          icon: 'edit',
+          onSelect: () => { void tabGroupFormDialog({ group: curG }); },
+        },
+        {
+          label: t('tab.groupRemove'),
+          icon: 'trash',
+          danger: true,
+          onSelect: () => { void removeGroup(curG.id); },
+        },
+      );
     }
   }
 
@@ -73,19 +102,19 @@ export function openTabContextMenu(tab: TabInfo, x: number, y: number): void {
     {
       label: t('tab.closeOthers'),
       disabled: others.length === 0,
-      onSelect: () => { others.forEach((o) => { void closeTab(o.id); }); },
+      onSelect: () => { others.forEach((o) => { void requestCloseTab(o.id); }); },
     },
     {
       label: t('tab.closeRight'),
       disabled: rightTabs.length === 0,
-      onSelect: () => { rightTabs.forEach((o) => { void closeTab(o.id); }); },
+      onSelect: () => { rightTabs.forEach((o) => { void requestCloseTab(o.id); }); },
     },
     {
       label: t('tab.close'),
       icon: 'x',
       shortcut: 'Ctrl+W',
       danger: true,
-      onSelect: () => { void closeTab(tab.id); },
+      onSelect: () => { void requestCloseTab(tab.id); },
     },
   ];
 

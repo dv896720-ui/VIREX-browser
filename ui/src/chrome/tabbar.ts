@@ -4,10 +4,11 @@ import { h, clear } from '../dom';
 import { icon } from '../icons';
 import { t } from '../i18n';
 import { store } from '../state';
-import { activateTab, callApi, closeTab, moveTab, newTab } from '../actions';
+import { activateTab, callApi, moveTab, newTab } from '../actions';
 import { internalIcon, internalPageOf, tabTitle } from '../titles';
 import { safeFavicon } from '../util';
 import { openTabContextMenu } from './tabMenu';
+import { requestCloseTab } from './tabMotion';
 
 let dragTabId: string | null = null;
 
@@ -42,6 +43,51 @@ export function createTabbar(): { el: HTMLElement; render: () => void } {
     attrs: { type: 'button', title: t('tab.new') + ' (Ctrl+T)', 'aria-label': t('tab.new') },
     on: { click: () => { void newTab(); } },
   }, icon('plus', 16));
+
+  let positionScheduled = false;
+  function positionNewButton(): void {
+    if (positionScheduled) return;
+    positionScheduled = true;
+    const active = scroll.querySelector('.tab-item.is-active') as HTMLElement | null;
+    if (!active) {
+      positionScheduled = false;
+      return;
+    }
+    const overflowing = scroll.scrollWidth > scroll.clientWidth + 1;
+    if (!overflowing) {
+      newBtn.classList.remove('is-follow');
+      newBtn.style.position = '';
+      newBtn.style.left = '';
+      newBtn.style.top = '';
+      positionScheduled = false;
+      return;
+    }
+    newBtn.classList.add('is-follow');
+    const barRect = el.getBoundingClientRect();
+    const activeRect = active.getBoundingClientRect();
+    const plusW = newBtn.offsetWidth;
+    const plusH = newBtn.offsetHeight;
+    const controlsEl = el.querySelector('.win-controls') as HTMLElement | null;
+    const controlsRect = controlsEl?.getBoundingClientRect();
+    const limitRight = controlsRect ? controlsRect.left - plusW - 2 : barRect.right - plusW - 4;
+    const maxActiveRight = Math.min(barRect.right - plusW - 4, limitRight);
+    const minActiveRight = barRect.left + plusW + 4;
+    const rightShift = Math.max(0, activeRect.right - maxActiveRight);
+    const leftShift = Math.max(0, minActiveRight - activeRect.right);
+const maxScroll = Math.max(0, scroll.scrollWidth - scroll.clientWidth);
+    const firstTab = scroll.querySelector('.tab-item');
+    const targetRaw = Math.max(0, Math.min(maxScroll, scroll.scrollLeft + rightShift - leftShift));
+    const targetScroll = active === firstTab ? 0 : targetRaw;
+    const shift = targetScroll - scroll.scrollLeft;
+    if (Math.abs(shift) > 1) scroll.scrollLeft = targetScroll;
+    const actualRight = activeRect.right - shift;
+    const barWidth = barRect.right - barRect.left;
+      const left = Math.max(2, Math.min(actualRight - barRect.left + 2, barWidth - plusW - 2));
+    const top = activeRect.top - barRect.top + Math.max(0, (activeRect.height - plusH) / 2);
+    newBtn.style.left = `${left}px`;
+    newBtn.style.top = `${top}px`;
+    positionScheduled = false;
+  }
 
   const dragZone = h('div', { class: 'tabbar-drag' });
   dragZone.addEventListener('mousedown', (e) => {
@@ -81,9 +127,14 @@ export function createTabbar(): { el: HTMLElement; render: () => void } {
     if (e.target === scroll || e.target === dragZone) void newTab();
   });
 
+  let prevTabs = new Set<string>();
+  let hasRendered = false;
+
   function render(): void {
-    clear(scroll);
     const { tabs, activeTabId, layout } = store.state;
+    const prev = prevTabs;
+    prevTabs = new Set(tabs.map((t) => t.id));
+    clear(scroll);
     newBtn.title = t('tab.new') + ' (Ctrl+T)';
     minBtn.title = t('win.minimize');
     maxBtn.title = layout.maximized ? t('win.restore') : t('win.maximize');
@@ -98,6 +149,7 @@ export function createTabbar(): { el: HTMLElement; render: () => void } {
         attrs: {
           role: 'tab',
           'aria-selected': tab.id === activeTabId ? 'true' : 'false',
+          'data-tab-id': tab.id,
           title: tabTitle(tab),
           draggable: 'true',
         },
@@ -117,7 +169,7 @@ export function createTabbar(): { el: HTMLElement; render: () => void } {
         on: {
           click: (e) => {
             e.stopPropagation();
-            void closeTab(tab.id);
+            requestCloseTab(tab.id);
           },
         },
       }, icon('x', 12));
@@ -127,7 +179,7 @@ export function createTabbar(): { el: HTMLElement; render: () => void } {
       item.addEventListener('auxclick', (e) => {
         if (e.button === 1) {
           e.preventDefault();
-          void closeTab(tab.id);
+          requestCloseTab(tab.id);
         }
       });
       item.addEventListener('contextmenu', (e) => {
@@ -156,9 +208,22 @@ export function createTabbar(): { el: HTMLElement; render: () => void } {
         scroll.querySelectorAll('.drag-over').forEach((n) => n.classList.remove('drag-over'));
       });
 
-      scroll.appendChild(item);
+scroll.appendChild(item);
+        if (hasRendered && !prev.has(tab.id)) {
+          item.classList.add('is-entering');
+          item.addEventListener('animationend', () => {
+            item.classList.remove('is-entering');
+            positionNewButton();
+          }, { once: true });
+          window.setTimeout(positionNewButton, 240);
+        }
     });
+    hasRendered = true;
+    positionNewButton();
   }
+
+  scroll.addEventListener('scroll', positionNewButton, { passive: true });
+  window.addEventListener('resize', positionNewButton);
 
   return { el, render };
 }

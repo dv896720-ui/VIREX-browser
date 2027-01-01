@@ -125,6 +125,8 @@ export interface DownloadItem {
   state: DownloadState;
   startedAt: number;
   completedAt: number | null;
+  speed?: number;
+  mime?: string;
 }
 
 export interface FreqSite {

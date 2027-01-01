@@ -53,6 +53,7 @@ export const viCore = {
   'tab.groupWith': 'Thêm vào nhóm',
   'tab.groupEdit': 'Đổi tên nhóm…',
   'tab.groupRemove': 'Xoá nhóm',
+  'tab.manageGroups': 'Quản lý nhóm',
   'tab.audio': 'Đang phát âm thanh',
   'tab.loading': 'Đang tải…',
   'tab.untitled': 'Thẻ mới',

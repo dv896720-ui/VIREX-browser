@@ -41,7 +41,7 @@ button:disabled {
 }
 
 a {
-  color: var(--accent);
+  color: var(--accent-text);
   text-decoration: none;
 }
 
@@ -133,7 +133,7 @@ a:hover {
 
 .btn-primary {
   background: var(--accent);
-  border-color: var(--accent);
+  border-color: var(--accent-text);
   color: var(--accent-contrast);
 }
 
@@ -144,6 +144,11 @@ a:hover {
 
 .btn-primary:active:not(:disabled) {
   background: var(--accent-active);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
 .btn-danger {
@@ -202,7 +207,7 @@ a:hover {
 
 .icon-btn.is-active {
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .input, select.input, textarea.input {
@@ -218,7 +223,7 @@ a:hover {
 }
 
 .input:focus {
-  border-color: var(--accent);
+  border-color: var(--accent-text);
   background: var(--bg-input-focus);
   box-shadow: 0 0 0 2px var(--accent-soft);
 }
@@ -321,7 +326,7 @@ a:hover {
 }
 
 .range-wrap input[type="range"] {
-  accent-color: var(--accent);
+  accent-color: var(--accent-text);
   width: 150px;
   cursor: pointer;
 }
@@ -348,7 +353,7 @@ a:hover {
 
 .badge-accent {
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .badge-success {
@@ -374,7 +379,7 @@ a:hover {
   width: 14px;
   height: 14px;
   border: 2px solid var(--border-strong);
-  border-top-color: var(--accent);
+  border-top-color: var(--accent-text);
   border-radius: 50%;
   animation: spin 0.7s linear infinite;
   flex: none;

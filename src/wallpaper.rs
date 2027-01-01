@@ -1,6 +1,6 @@
 // Hình nền desktop Windows thật: đọc đường dẫn từ Windows, giải mã, trích màu chủ đạo, cung cấp ảnh cho UI.
 use crate::model::*;
-use crate::state::AppState;
+use crate::state::{AppState, WallpaperRt, st, with_state};
 use crate::winutil::wide;
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -169,46 +169,52 @@ fn fallback_colors(accent: &str) -> Vec<String> {
     vec![accent.to_ascii_uppercase(), "#1B2A4A".into()]
 }
 
-/// Đọc lại hình nền từ Windows nếu cần (đổi ảnh, đổi cài đặt, hoặc force). Trả về true nếu WallpaperInfo thay đổi.
-pub fn refresh_wallpaper(st: &mut AppState, force: bool) -> bool {
-    let want = st.data.settings.desktop_wallpaper;
-    let accent = st.data.settings.accent.clone();
-    let path = detect_wallpaper_path();
-    let (new_path_str, mtime) = match &path {
-        Some(p) => (p.to_string_lossy().to_string(), file_mtime(p)),
-        None => (String::new(), 0),
-    };
+struct WallpaperComputed {
+    rt: WallpaperRt,
+    changed: bool,
+}
 
-    let file_changed = new_path_str != st.wp.file_path || mtime != st.wp.file_mtime;
+fn compute_wallpaper(
+    want: bool,
+    accent: &str,
+    path: Option<&std::path::Path>,
+    current: &WallpaperRt,
+    force: bool,
+) -> WallpaperComputed {
+    let new_path_str = path.map(|p| p.to_string_lossy().to_string()).unwrap_or_default();
+    let mtime = path.map(file_mtime).unwrap_or(0);
+    let file_changed = new_path_str != current.file_path || mtime != current.file_mtime;
+    let mut rt = current.clone();
+
     if !force && !file_changed {
-        // chỉ cần cập nhật cờ active/url theo cài đặt hiện tại
         let mut changed = false;
-        let want_active = want && !st.wp.bytes.is_empty();
-        if st.wp.info.active != want_active {
-            st.wp.info.active = want_active;
-            st.wp.info.url = if want_active {
-                Some(format!("virex://wallpaper/current?v={}", st.wp.info.updated_at))
+        let want_active = want && !rt.bytes.is_empty();
+        if rt.info.active != want_active {
+            rt.info.active = want_active;
+            rt.info.url = if want_active {
+                Some(format!("virex://wallpaper/current?v={}", rt.info.updated_at))
             } else {
                 None
             };
             changed = true;
         }
-        if st.wp.info.colors.is_empty() {
-            st.wp.info.colors = fallback_colors(&accent);
+        if rt.info.colors.is_empty() {
+            rt.info.colors = fallback_colors(accent);
             changed = true;
         }
-        return changed;
+        rt.last_check_ms = now_ms();
+        return WallpaperComputed { rt, changed };
     }
 
-    st.wp.file_path = new_path_str;
-    st.wp.file_mtime = mtime;
+    rt.file_path = new_path_str;
+    rt.file_mtime = mtime;
     let mut bytes = Vec::new();
     let mut mime = String::new();
-    let mut colors = fallback_colors(&accent);
+    let mut colors = fallback_colors(accent);
     let mut is_light = false;
     let mut got_image = false;
 
-    if let Some(p) = &path {
+    if let Some(p) = path {
         if let Ok(b) = std::fs::read(p) {
             let fmt = image::guess_format(&b).ok();
             if let Some(fmt) = fmt {
@@ -227,7 +233,6 @@ pub fn refresh_wallpaper(st: &mut AppState, force: bool) -> bool {
                     let (c, l) = extract_palette(&img);
                     colors = c;
                     is_light = l;
-                    // Chỉ cung cấp ảnh cho UI khi là định dạng CEF hiển thị được
                     if matches!(
                         fmt,
                         Some(image::ImageFormat::Jpeg)
@@ -244,21 +249,21 @@ pub fn refresh_wallpaper(st: &mut AppState, force: bool) -> bool {
                     }
                 }
                 Err(e) => {
-                    eprintln!("[virex] không giải mã được hình nền: {e}");
+                    eprintln!("[virex] cannot decode wallpaper: {e}");
                 }
             }
         }
     }
 
-    st.wp.bytes = if got_image { bytes } else { Vec::new() };
-    st.wp.mime = mime;
-    let has_img = !st.wp.bytes.is_empty();
+    rt.bytes = if got_image { bytes } else { Vec::new() };
+    rt.mime = mime;
+    let has_img = !rt.bytes.is_empty();
     if !has_img {
-        colors = fallback_colors(&accent);
+        colors = fallback_colors(accent);
         is_light = false;
     }
-    let changed = file_changed || force || st.wp.info.colors != colors || st.wp.info.updated_at == 0;
-    st.wp.info = WallpaperInfo {
+    let changed = file_changed || force || rt.info.colors != colors || rt.info.updated_at == 0;
+    rt.info = WallpaperInfo {
         active: want && has_img,
         url: if want && has_img {
             Some(format!("virex://wallpaper/current?v={}", now_ms()))
@@ -267,10 +272,42 @@ pub fn refresh_wallpaper(st: &mut AppState, force: bool) -> bool {
         },
         colors,
         is_light,
-        updated_at: if changed { now_ms() } else { st.wp.info.updated_at },
+        updated_at: if changed { now_ms() } else { rt.info.updated_at },
     };
-    st.wp.last_check_ms = now_ms();
-    changed
+    rt.last_check_ms = now_ms();
+    WallpaperComputed { rt, changed }
+}
+
+/// Reload wallpaper on a worker thread so CEF/UI is not blocked by image decode.
+pub fn refresh_wallpaper_async() {
+    std::thread::spawn(|| {
+        let (want, accent, current) = {
+            let g = match st().lock() { Ok(g) => g, Err(p) => p.into_inner() };
+            (g.data.settings.desktop_wallpaper, g.data.settings.accent.clone(), g.wp.clone())
+        };
+        let path = detect_wallpaper_path();
+        let computed = compute_wallpaper(want, &accent, path.as_deref(), &current, true);
+        if computed.changed {
+            with_state(|s| {
+                s.wp = computed.rt;
+                s.emit_wallpaper();
+            });
+        }
+    });
+}
+
+/// Reload wallpaper synchronously when the caller must block until it is ready.
+pub fn refresh_wallpaper(st: &mut AppState, force: bool) -> bool {
+    let path = detect_wallpaper_path();
+    let computed = compute_wallpaper(
+        st.data.settings.desktop_wallpaper,
+        &st.data.settings.accent,
+        path.as_deref(),
+        &st.wp,
+        force,
+    );
+    st.wp = computed.rt;
+    computed.changed
 }
 
 /// Kiểm tra nhanh (chỉ stat tệp) xem hình nền desktop có đổi không — dùng cho timer.

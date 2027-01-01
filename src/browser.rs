@@ -345,6 +345,14 @@ wrap_display_handler! {
 wrap_download_handler! {
     struct WebDownload;
     impl DownloadHandler {
+        fn can_download(
+            &self,
+            _browser: Option<&mut Browser>,
+            _url: Option<&CefString>,
+            _request_method: Option<&CefString>,
+        ) -> i32 {
+            1
+        }
         fn on_before_download(
             &self,
             _browser: Option<&mut Browser>,
@@ -364,6 +372,11 @@ wrap_download_handler! {
             let id = format!("dl_{}", download_item.as_ref().map(|d| d.id()).unwrap_or(0));
             let url = download_item.as_ref().map(|d| CefString::from(&d.url()).to_string()).unwrap_or_default();
             let total = download_item.as_ref().map(|d| d.total_bytes()).unwrap_or(-1);
+            let speed = download_item.as_ref().map(|d| d.current_speed()).unwrap_or(0);
+            let mime = download_item
+                .as_ref()
+                .map(|d| CefString::from(&d.mime_type()).to_string())
+                .unwrap_or_default();
 
             with_state(|s| {
                 s.data.downloads.insert(0, crate::model::DownloadItem {
@@ -376,6 +389,8 @@ wrap_download_handler! {
                     state: "progress".into(),
                     started_at: now_ms(),
                     completed_at: None,
+                    speed,
+                    mime,
                 });
                 s.downloads_rt.insert(id, ActiveDownload { item: download_item.cloned(), cb: None, last_emit_ms: now_ms() });
                 s.emit_downloads();
@@ -394,6 +409,8 @@ wrap_download_handler! {
             let id = format!("dl_{}", item.id());
             let received = item.received_bytes();
             let total = item.total_bytes();
+            let speed = item.current_speed();
+            let mime = CefString::from(&item.mime_type()).to_string();
             let full_path = CefString::from(&item.full_path()).to_string();
             let state = if item.is_complete() != 0 {
                 "done"
@@ -420,6 +437,10 @@ wrap_download_handler! {
                 if let Some(d) = s.data.downloads.iter_mut().find(|d| d.id == id) {
                     d.received = received;
                     d.total = total;
+                    d.speed = speed;
+                    if !mime.is_empty() {
+                        d.mime = mime;
+                    }
                     if !full_path.is_empty() {
                         d.path = full_path.clone();
                         if let Some(fname) = std::path::Path::new(&full_path).file_name() {

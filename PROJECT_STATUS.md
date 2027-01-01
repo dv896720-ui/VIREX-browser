@@ -87,9 +87,18 @@ Các hạng mục cần tiếp tục kiểm tra và hoàn thiện:
 |---|---|
 | Tập lệnh biên dịch | Đã có |
 | Tập lệnh đóng gói | Đã có |
-| Biên dịch Release thành công | Chưa xác minh |
-| Tệp EXE hoàn chỉnh | Chưa xác minh |
+| Biên dịch Release thành công | Đã build 01/01/2027 |
+| Tệp EXE hoàn chỉnh | Đã đóng gói `dist\virex.exe` kèm CEF và chạy thử GUI (newtab, Cài đặt, Dấu trang, Tải xuống, Giới thiệu) |
 | Bản phát hành công khai | Chưa phát hành |
+
+### 6.1. Tối ưu khởi động và đáp ứng UI (01/01/2027)
+
+- Đọc/giải mã hình nền desktop chuyển sang worker thread; lúc khởi động không chờ decode ảnh trước khi tạo window/shell.
+- Bỏ animation cho lần render trang đầu tiên; render được chia theo rAF và theo phạm vi (chrome/page/downloads) để không dựng lại toàn bộ UI mỗi khi download tiến trình.
+- Vị trí nút `+` được tính lại sau animation thẻ mới; sửa khoảng cách lệch ở độ rộng 1024.
+- Đo trên profile sạch, cold, nhiều lần: thời gian tới shell page ~0.94–1.38s (trước ~1.49–2.59s); tới UI ready ~1.34–1.70s (trước ~1.86–3.13s); new tab ~15–23ms; menu ~44–61ms. Run đầu sau package có outlier ~18–27s do first-run/AV, không lặp lại.
+- Kiểm tra UI: downloads 19/19, motion 17/17, tabstrip 15/15, tabstrip-scroll 9/9, tabs2 8/8, extra 18/18, audit 82/82.
+- Còn tồn tại: CEF process startup ~1s là giới hạn chính; `on_before_download` real CEF, retry/remove download, installer và startup/session restore vẫn là hạn chế đã ghi nhận.
 
 ## 7. Kế hoạch phát triển tiếp theo
 

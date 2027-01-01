@@ -88,6 +88,7 @@ class MenuInstance implements MenuController {
     this.el.addEventListener('keydown', (e) => this.onKey(e, this.root));
     this.el.addEventListener('contextmenu', (e) => e.preventDefault());
     this.el.focus({ preventScroll: true });
+    requestAnimationFrame(() => this.el.classList.add('is-open'));
   }
 
   private renderLevel(level: Level, items: MenuItem[], minWidth = 0): void {
@@ -145,8 +146,7 @@ class MenuInstance implements MenuController {
       return;
     }
     if (!it.keepOpen) {
-      if (level === this.root) this.close('select');
-      else this.closeSubmenu(level);
+      this.close('select');
     }
     try {
       it.onSelect?.();
@@ -201,6 +201,7 @@ class MenuInstance implements MenuController {
     subEl.style.top = Math.max(EDGE + 2, top) + 'px';
     level.submenu = sub;
     level.submenuOwner = idx;
+    requestAnimationFrame(() => subEl.classList.add('is-open'));
     setClass(btn, 'is-open', true);
   }
 
@@ -301,7 +302,9 @@ class MenuInstance implements MenuController {
   close(reason: MenuCloseReason = 'program'): void {
     if (this.closed) return;
     this.closed = true;
-    this.layer.remove();
+    this.el.classList.add('is-closing');
+    this.layer.style.pointerEvents = 'none';
+    window.setTimeout(() => this.layer.remove(), 190);
     if (current === this) current = null;
     try {
       this.opts.onClose?.(reason);

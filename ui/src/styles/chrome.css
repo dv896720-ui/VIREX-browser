@@ -106,6 +106,11 @@
   justify-content: center;
 }
 
+.sidebar.is-collapsed .sidebar-brand {
+  flex: 1 1 auto;
+  justify-content: center;
+}
+
 .sidebar-brand {
   display: flex;
   align-items: center;
@@ -167,7 +172,7 @@
   padding: 8px 8px 3px;
   font-size: 11px;
   font-weight: 600;
-  color: var(--text-3);
+  color: var(--text);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -203,7 +208,7 @@
   height: calc(32px * var(--space));
   padding: 0 8px;
   border-radius: var(--radius-sm);
-  color: var(--text-2);
+  color: var(--text);
   font-size: 12.5px;
   cursor: pointer;
   transition: background var(--anim-fast) ease, color var(--anim-fast) ease;
@@ -323,11 +328,13 @@
 }
 
 .tabbar-scroll {
-  flex: 1;
+  flex: 0 1 auto;
+  width: max-content;
   min-width: 0;
+  max-width: 100%;
   height: 100%;
   display: flex;
-  align-items: flex-end;
+  align-items: stretch;
   gap: 3px;
   overflow-x: auto;
   overflow-y: hidden;
@@ -383,6 +390,7 @@
   min-width: 38px;
   max-width: 38px;
   flex: 0 0 38px;
+  width: 38px;
   padding: 0;
   justify-content: center;
 }
@@ -437,6 +445,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  color: var(--text);
 }
 
 .tab-close {
@@ -571,7 +580,7 @@
 
 .addr-box.is-focus {
   background: var(--bg-input-focus);
-  border-color: var(--accent);
+  border-color: var(--accent-text);
   box-shadow: 0 0 0 2px var(--accent-soft);
 }
 
@@ -594,7 +603,7 @@
 }
 
 .addr-sec.is-internal {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .addr-input {
@@ -746,513 +755,511 @@
 }
 
 .bmb-label {
+  color: var(--text);
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .bmb-empty {
   font-size: 12px;
-  color: var(--text-3);
+  color: var(--text);
   padding: 0 6px;
 }
 
-/* ==========================================
-   VIREX BROWSER 2.0 — ELEGANT DESIGN LAYER
-   ========================================== */
-
-:root {
-  --virex-accent: #3366CC;
-  --virex-accent-hover: #2858B8;
-  --virex-radius: 12px;
-  --virex-radius-lg: 16px;
-  --virex-shadow: 0 8px 28px rgba(20, 30, 50, .08);
-  --virex-transition: 180ms ease;
-}
-
-* {
-  scrollbar-width: thin;
-  scrollbar-color: var(--border-strong, #b8bec9) transparent;
-}
-
-body {
-  font-family: Inter, "Segoe UI", system-ui, sans-serif;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-}
-
-button, input, select, textarea {
-  font: inherit;
-}
-
-button, [role="button"] {
-  transition:
-    background var(--virex-transition),
-    border-color var(--virex-transition),
-    box-shadow var(--virex-transition),
-    transform var(--virex-transition);
-}
-
-button:active, [role="button"]:active {
-  transform: scale(.98);
-}
-
-input, textarea, select {
-  border-radius: 10px;
-  transition: border-color var(--virex-transition),
-              box-shadow var(--virex-transition);
-}
-
-input:focus, textarea:focus, select:focus {
-  outline: none;
-  border-color: var(--virex-accent);
-  box-shadow: 0 0 0 3px rgba(51, 102, 204, .12);
-}
-
-.card, .theme-card, [class*="panel"], [class*="popover"] {
-  border-radius: var(--virex-radius-lg);
-}
-
-.theme-card {
-  transition: transform var(--virex-transition),
-              border-color var(--virex-transition),
-              background var(--virex-transition);
-}
-
-.theme-card:hover {
-  transform: translateY(-2px);
-}
-
-.theme-card.is-active {
-  border-color: var(--virex-accent);
-}
-
-::selection {
-  background: rgba(51, 102, 204, .22);
-}
-
-:focus-visible {
-  outline: 2px solid var(--virex-accent);
-  outline-offset: 2px;
-}
-
-
 
 /* =====================================================
-   VIREX BROWSER 2.0 — ELEGANT COMPLETE REDESIGN
-   Design language: Refined / Calm / Professional
+   VIREX BROWSER 2.0 — CHROME TỐI GIẢN, ĐỒNG BỘ BO GÓC
+   Bề mặt chrome đục (nhận chuột đầy đủ); blur thật chỉ cho
+   menu/gợi ý/findbar trên nội dung nội bộ.
    ===================================================== */
 
 :root {
-  --vx-blue: #3366CC;
-  --vx-blue-hover: #2858B8;
-  --vx-blue-soft: rgba(51, 102, 204, .10);
-  --vx-radius-sm: 8px;
-  --vx-radius-md: 11px;
-  --vx-radius-lg: 15px;
-  --vx-motion: 160ms cubic-bezier(.2,.7,.2,1);
+  --vx-r: 10px;
+  --vx-r-pop: 12px;
 }
 
-/* Main application */
+/* Chừa dải 4px trong suốt ở 4 cạnh: chuột xuyên xuống cửa sổ chính
+   để resize, đồng thời để DWM bo góc tròn tự nhiên. */
 .shell-root {
-  font-family: "Segoe UI", Inter, system-ui, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
+  padding: var(--edge);
+  -webkit-mask: linear-gradient(#000 0 0) content-box;
+  mask: linear-gradient(#000 0 0) content-box;
 }
 
-/* Sidebar */
-.sidebar {
-  background: var(--bg-surface-2, #f4f5f7);
-  border-right: 1px solid var(--border, #e1e4e9);
-}
-
-.sidebar-head {
-  padding: 15px 13px;
-}
-
-.sidebar-brand {
-  letter-spacing: -.35px;
-  font-weight: 700;
-}
-
-.sidebar-newtab {
-  border-radius: var(--vx-radius-md);
-  transition: background var(--vx-motion), transform var(--vx-motion);
-}
-
-.sidebar-newtab:hover {
-  background: var(--vx-blue-soft);
-}
-
-.sidebar-group-label {
-  letter-spacing: .65px;
-  font-size: 10px;
-  font-weight: 700;
-  opacity: .68;
-}
-
-.side-pinned-grid {
-  gap: 7px;
-}
-
-.side-tab {
-  border-radius: var(--vx-radius-md);
-  margin: 2px 7px;
-  transition: background var(--vx-motion), color var(--vx-motion);
-}
-
-.side-tab:hover {
-  background: var(--vx-blue-soft);
-}
-
-.side-tab.is-active {
-  background: var(--vx-blue-soft);
-}
-
-.side-tab.is-active::before {
-  background: var(--vx-blue);
-  border-radius: 5px;
-}
-
-.sidebar-foot {
-  border-top: 1px solid var(--border, #e1e4e9);
-}
-
-/* Top chrome and tab bar */
+/* Chrome đặc, theo đúng biến chủ đề (Light / Dark / Custom). */
+.sidebar,
+.tabbar,
+.toolbar,
+.bookmarks-bar,
 .chrome-top {
-  background: var(--bg-surface, #fff);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: var(--bg-sidebar);
 }
 
 .tabbar {
-  min-height: 43px;
-  background: var(--bg-surface-2, #f4f5f7);
-  border-bottom: 1px solid var(--border, #e1e4e9);
-  padding: 5px 8px 0;
+  background: var(--bg-tabbar);
 }
 
-.tabbar-scroll {
-  gap: 4px;
+.toolbar,
+.bookmarks-bar {
+  background: var(--bg-toolbar, var(--bg-chrome));
 }
 
+.chrome-top {
+  background: transparent;
+}
+
+[data-backdrop="mica"] .sidebar,
+[data-backdrop="acrylic"] .sidebar {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* ---------- Sidebar ---------- */
+.sidebar-newtab {
+  margin: 6px 8px 8px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-faint);
+  background: var(--bg-surface-2);
+  color: var(--text-2);
+  border-style: solid;
+}
+
+.sidebar-newtab:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+.sidebar.is-collapsed .sidebar-newtab {
+  margin: 4px 10px 8px;
+  padding: 0;
+  justify-content: center;
+  border-style: dashed;
+}
+
+.sidebar.is-collapsed .sidebar-foot {
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 0;
+}
+
+.side-tab,
+.sidebar-newtab {
+  border-radius: 8px;
+}
+
+.side-tab.is-active,
+.side-tab.is-pinned.is-active {
+  box-shadow: none;
+}
+
+.side-tab:focus-visible,
+.sidebar-newtab:focus-visible,
+.tab-item:focus-visible,
+.win-btn:focus-visible,
+.addr-box:focus-within {
+  outline: 2px solid var(--accent-border);
+  outline-offset: 1px;
+}
+
+/* ---------- Tab strip ---------- */
 .tab-item {
-  min-height: 34px;
-  border-radius: 9px 9px 5px 5px;
-  border: 1px solid transparent;
-  transition: background var(--vx-motion), border-color var(--vx-motion);
-}
-
-.tab-item:hover {
-  background: var(--bg-surface, #fff);
+  border-radius: var(--vx-r) var(--vx-r) 0 0;
+  box-shadow: none;
 }
 
 .tab-item.is-active {
-  background: var(--bg-surface, #fff);
-  border-color: var(--border, #e1e4e9);
-  border-bottom-color: transparent;
+  box-shadow: none;
 }
 
-.tab-item.is-active::after {
-  height: 2px;
-  background: var(--vx-blue);
-  border-radius: 2px;
-}
-
-.tab-title {
-  font-size: 12px;
-  font-weight: 500;
+.tab-new-btn {
+  border-radius: 8px;
 }
 
 .tab-close {
   border-radius: 6px;
 }
 
-.tab-close:hover {
-  background: rgba(120, 130, 145, .16);
-}
-
-.tab-new-btn {
-  border-radius: 9px;
-}
-
-.tab-new-btn:hover {
-  background: var(--vx-blue-soft);
-  color: var(--vx-blue);
-}
-
-/* Window controls */
-.win-btn {
-  border-radius: 7px;
-  transition: background var(--vx-motion);
-}
-
-.win-btn.is-close:hover {
-  background: #d94343;
-}
-
-/* Navigation toolbar */
+/* ---------- Toolbar / address bar ---------- */
 .toolbar {
-  background: var(--bg-surface, #fff);
-  padding: 9px 13px;
-  gap: 9px;
+  gap: 6px;
+  padding: 0 10px;
 }
 
-.toolbar-group {
-  gap: 5px;
-}
-
-.toolbar-dl-dot {
-  background: var(--vx-blue);
-}
-
-/* Address bar */
-.addr-wrap {
-  min-width: 100px;
+.toolbar .icon-btn {
+  width: 30px;
+  height: 30px;
 }
 
 .addr-box {
-  min-height: 38px;
-  border-radius: 12px;
-  border: 1px solid var(--border, #e1e4e9);
-  background: var(--bg-surface-2, #f4f5f7);
-  padding: 0 12px;
-  transition: background var(--vx-motion),
-              border-color var(--vx-motion),
-              box-shadow var(--vx-motion);
+  height: 32px;
+  border-radius: var(--vx-r);
+  background: var(--bg-input);
+  box-shadow: none;
 }
 
 .addr-box:hover {
-  border-color: var(--border-strong, #c5cbd5);
+  border-color: var(--border-strong);
 }
 
 .addr-box.is-focus {
-  background: var(--bg-surface, #fff);
-  border-color: var(--vx-blue);
-  box-shadow: 0 0 0 3px rgba(51, 102, 204, .10);
-}
-
-.addr-sec {
-  opacity: .78;
-}
-
-.addr-sec.is-secure {
-  color: #27845b;
-}
-
-.addr-sec.is-insecure {
-  color: #bd7b32;
-}
-
-.addr-input {
-  font-size: 13px;
-  font-weight: 450;
-  letter-spacing: .05px;
-}
-
-.addr-input::placeholder {
-  opacity: .55;
+  background: var(--bg-input-focus);
+  box-shadow: 0 0 0 2px var(--accent-soft);
 }
 
 .addr-star {
   border-radius: 7px;
 }
 
-.addr-star:hover {
-  background: var(--vx-blue-soft);
-  color: var(--vx-blue);
-}
-
-.addr-star.is-saved {
-  color: var(--vx-blue);
-}
-
-/* Suggestions */
-.suggest-drop {
-  margin-top: 7px;
-  border: 1px solid var(--border, #e1e4e9);
-  border-radius: 13px;
-  box-shadow: 0 12px 35px rgba(20, 30, 50, .13);
-  overflow: hidden;
-}
-
-.suggest-item {
-  padding: 9px 11px;
-  border-radius: 8px;
-  transition: background var(--vx-motion);
-}
-
-.suggest-item:hover,
-.suggest-item.is-active {
-  background: var(--vx-blue-soft);
-}
-
-.suggest-title {
-  font-weight: 550;
-  font-size: 12px;
-}
-
-.suggest-sub {
-  opacity: .68;
-  font-size: 11px;
-}
-
-/* Bookmarks bar */
+/* ---------- Bookmarks bar ---------- */
 .bookmarks-bar {
-  background: var(--bg-surface, #fff);
-  border-bottom: 1px solid var(--border, #e1e4e9);
-  padding: 4px 12px;
-  gap: 5px;
+  gap: 3px;
+  padding: 0 10px;
 }
 
 .bmb-item {
-  border-radius: 8px;
-  padding: 5px 9px;
-  transition: background var(--vx-motion);
+  border-radius: 7px;
 }
 
-.bmb-item:hover {
-  background: var(--vx-blue-soft);
-  color: var(--vx-blue);
+/* ---------- Bề mặt nổi: blur thật, viền & bóng đồng bộ ---------- */
+.suggest-drop,
+.menu,
+.findbar {
+  background: var(--bg-popover-blur, var(--bg-popover));
+  border: 1px solid var(--border);
+  border-radius: var(--vx-r-pop);
+  box-shadow: 0 8px 24px rgba(var(--shadow-rgb), var(--shadow-alpha));
+  -webkit-backdrop-filter: blur(var(--blur));
+  backdrop-filter: blur(var(--blur));
+  scrollbar-width: thin;
 }
 
+.menu {
+  min-width: 224px;
+  border-radius: var(--vx-r-pop);
+}
+
+.suggest-drop {
+  border-radius: var(--vx-r);
+}
+
+.findbar {
+  border-radius: var(--vx-r);
+}
+
+/* Modal / toast / onboarding: bề mặt đặc, bo góc đồng bộ, không kính */
+.modal,
+.toast,
+.ob-card {
+  background: var(--bg-popover-solid, var(--bg-surface));
+  border: 1px solid var(--border);
+  border-radius: var(--vx-r-pop);
+  box-shadow: 0 10px 28px rgba(var(--shadow-rgb), var(--shadow-alpha));
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* Chống tràn chữ / cắt text ở thanh tab, sidebar, menu, gợi ý, dấu trang */
+.tab-title,
+.side-tab .tab-title,
+.suggest-title,
+.suggest-sub,
+.menu-label,
 .bmb-label {
-  font-size: 11px;
-  font-weight: 500;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.bmb-empty {
-  opacity: .6;
-  font-size: 11px;
+.sidebar-list,
+.tabbar-scroll,
+.bookmarks-bar {
+  min-width: 0;
 }
 
-/* Drag and resize affordances */
-.sidebar-resizer {
-  transition: background var(--vx-motion);
+/* Nền mô phỏng (chỉ dùng khi mở dist/index.html bằng trình duyệt thường) */
+.mock-backdrop {
+  background: var(--bg-page);
+  color: var(--text);
 }
 
-.sidebar-resizer:hover {
-  background: var(--vx-blue);
+.mock-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--vx-r-pop);
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
-.tab-item.drag-over,
-.side-tab.drag-over {
-  outline: 1px solid var(--vx-blue);
-  background: var(--vx-blue-soft);
+[data-mode="dark"] .mock-backdrop {
+  background: var(--bg-page);
+  color: var(--text);
 }
 
-/* General controls */
-button {
-  -webkit-tap-highlight-color: transparent;
+[data-mode="dark"] .mock-card {
+  background: var(--bg-surface);
+  border-color: var(--border);
 }
 
-button:focus-visible,
-input:focus-visible {
-  outline: 2px solid var(--vx-blue);
-  outline-offset: 2px;
-}
-
-::selection {
-  background: rgba(51, 102, 204, .2);
-}
-
-/* Scrollbars */
-.tabbar-scroll::-webkit-scrollbar,
-.bookmarks-bar::-webkit-scrollbar {
-  height: 4px;
-}
-
-.tabbar-scroll::-webkit-scrollbar-thumb,
-.bookmarks-bar::-webkit-scrollbar-thumb {
-  background: var(--border-strong, #c5cbd5);
-  border-radius: 10px;
-}
-
-/* Motion accessibility */
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    scroll-behavior: auto !important;
-    animation-duration: .01ms !important;
-    transition-duration: .01ms !important;
+/* Tôn trọng cài đặt giảm hiệu ứng / giảm trong suốt */
+@media (prefers-reduced-transparency: reduce) {
+  .suggest-drop,
+  .menu,
+  .findbar {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--bg-popover-solid, var(--bg-surface));
   }
 }
 
-
-
-/* VIREX — GLASS SURFACE SYSTEM */
-
-:root {
-  --vx-glass-border: rgba(255,255,255,.24);
-  --vx-glass-shadow: 0 12px 36px rgba(15,25,45,.13);
-  --vx-glass-blur: blur(22px) saturate(165%);
+@media (prefers-reduced-motion: reduce) {
+  .sidebar,
+  .tabbar,
+  .toolbar,
+  .bookmarks-bar,
+  .chrome-top {
+    transition: none;
+  }
 }
 
-/* Translucent floating surfaces */
-.sidebar,
-.chrome-top,
-.tabbar,
-.toolbar,
-.bookmarks-bar,
-.suggest-drop,
-.mock-card {
-  -webkit-backdrop-filter: var(--vx-glass-blur);
-  backdrop-filter: var(--vx-glass-blur);
-  border-color: var(--vx-glass-border);
+/* =====================================================
+   VIREX 2.1 — DOWNLOAD POPOVER (toolbar)
+   ===================================================== */
+.dl-popover {
+  position: fixed;
+  z-index: 160;
+  width: 348px;
+  max-width: calc(100vw - 16px);
+  background: var(--bg-popover-solid, var(--bg-surface));
+  border: 1px solid var(--border);
+  border-radius: var(--vx-r-pop, 12px);
+  box-shadow: 0 18px 48px rgba(var(--shadow-rgb), calc(var(--shadow-alpha) * 0.9));
+  overflow: hidden;
+}
+.dl-popover[hidden] {
+  display: none;
+}
+.dl-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 8px 8px 12px;
+  border-bottom: 1px solid var(--divider);
+}
+.dl-popover-title {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.dl-popover-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 360px;
+  overflow: auto;
+  padding: 6px;
+}
+.dl-popover-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px;
+  border-radius: 8px;
+}
+.dl-popover-row:hover {
+  background: var(--bg-hover);
+}
+.dl-popover-main {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px;
+  border-radius: 6px;
+  text-align: left;
+  color: inherit;
+}
+.dl-popover-main:hover {
+  background: var(--bg-hover);
+}
+.dl-popover-ico {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.dl-popover-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding-bottom: 7px;
+}
+.dl-popover-name {
+  font-size: 12px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dl-popover-sub {
+  font-size: 11px;
+  color: var(--text-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dl-popover-track {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 3px;
+  height: 3px;
+  border-radius: 99px;
+  background: var(--bg-chip);
+  overflow: hidden;
+}
+.dl-popover-fill {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--accent);
+  transition: width 180ms ease;
+}
+.dl-popover-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 24px 12px;
+  color: var(--text-3);
+  font-size: 12px;
+  text-align: center;
+}
+.dl-popover-foot {
+  width: 100%;
+  padding: 10px;
+  border-top: 1px solid var(--divider);
+  background: transparent;
+  color: var(--accent-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+.dl-popover-foot:hover {
+  background: var(--bg-hover);
 }
 
-/* Floating toolbar */
-.toolbar {
-  background: color-mix(in srgb, var(--bg-surface, #fff) 76%, transparent);
-  box-shadow: 0 4px 18px rgba(20,30,50,.055);
-}
-
-/* Sidebar glass */
-.sidebar {
-  background: color-mix(in srgb, var(--bg-surface-2, #f4f5f7) 78%, transparent);
-}
-
-/* Tab strip */
+/* =====================================================
+   VIREX 2.1 — TAB STRIP POLISH
+   Rounded tabs, inactive fade, active connector, depth.
+   ===================================================== */
 .tabbar {
-  background: color-mix(in srgb, var(--bg-surface-2, #f4f5f7) 72%, transparent);
+  position: relative;
+  width: 100%;
+  padding: 0 6px;
+  border-bottom: 0;
+}
+
+.win-controls {
+  margin-left: auto;
+}
+
+.tabbar-scroll {
+  align-items: stretch;
+}
+
+.tab-item {
+  height: 100%;
+  margin-bottom: 0;
+  flex: 0 0 180px;
+  width: 180px;
+  max-width: 215px;
+  min-width: 112px;
+  padding: 0 8px 0 10px;
+  border-radius: 9px 9px 9px 9px;
+  background: color-mix(in srgb, var(--bg-tab-active) 80%, transparent);
+  box-shadow: 0 1px 2px rgba(var(--shadow-rgb), calc(var(--shadow-alpha) * 0.22));
+  opacity: 1;
+  transition: background var(--anim-fast) ease, color var(--anim-fast) ease, box-shadow var(--anim-fast) ease;
+}
+
+.tab-item:hover {
+  background: color-mix(in srgb, var(--bg-tab-active) 92%, transparent);
+  box-shadow: 0 1px 3px rgba(var(--shadow-rgb), calc(var(--shadow-alpha) * 0.3));
 }
 
 .tab-item.is-active {
-  background: color-mix(in srgb, var(--bg-surface, #fff) 86%, transparent);
-  box-shadow: 0 2px 9px rgba(20,30,50,.06);
+  background: var(--bg-tab-active);
+  border-radius: 9px 9px 0 0;
+  box-shadow: inset 0 1px 0 var(--border-faint);
 }
 
-/* Address field */
-.addr-box {
-  background: color-mix(in srgb, var(--bg-surface-2, #f4f5f7) 72%, transparent);
-  border-color: rgba(130,145,170,.24);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.24);
+.tab-item.is-active::after {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  border-radius: 0;
+  background: var(--accent);
+  box-shadow: 0 1px 2px rgba(var(--shadow-rgb), calc(var(--shadow-alpha) * 0.7));
 }
 
-.addr-box.is-focus {
-  background: color-mix(in srgb, var(--bg-surface, #fff) 88%, transparent);
-  box-shadow: 0 0 0 3px rgba(51,102,204,.12),
-              0 5px 18px rgba(20,30,50,.08);
+.tab-item.is-pinned {
+  border-radius: 9px;
 }
 
-/* Floating suggestion panel */
-.suggest-drop {
-  background: color-mix(in srgb, var(--bg-surface, #fff) 82%, transparent);
-  border: 1px solid rgba(140,150,170,.25);
-  box-shadow: var(--vx-glass-shadow);
+.tab-item.is-pinned.is-active {
+  border-radius: 9px 9px 0 0;
 }
 
-/* Refined borders and depth */
-.mock-card,
-.card,
-.theme-card {
-  border: 1px solid rgba(140,150,170,.20);
-  box-shadow: 0 5px 20px rgba(20,30,50,.055);
+.tab-group-bar {
+  top: 3px;
+  left: 10px;
+  right: 10px;
+  height: 3px;
 }
 
-@media (prefers-reduced-transparency: reduce) {
-  .sidebar, .chrome-top, .tabbar, .toolbar,
-  .bookmarks-bar, .suggest-drop, .mock-card {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
+.tab-item.drag-over {
+  box-shadow: inset 2px 0 0 var(--accent), 0 0 0 1px var(--accent-soft);
 }
 
+.tab-new-btn {
+  height: 30px;
+  margin-bottom: 4px;
+  border-radius: 8px;
+  flex: 0 0 28px;
+}
+
+.tab-new-btn:hover {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.tab-new-btn.is-follow {
+  position: absolute;
+  z-index: 40;
+  margin: 0;
+  background: var(--bg-chrome-solid, var(--bg-surface));
+  border: 1px solid var(--border);
+  box-shadow: 0 4px 12px rgba(var(--shadow-rgb), calc(var(--shadow-alpha) * 0.55));
+}
+
+.tab-new-btn.is-follow:hover {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}

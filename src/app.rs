@@ -45,9 +45,7 @@ wrap_browser_process_handler! {
         fn on_context_initialized(&self) {
             scheme::register_factories();
 
-            with_state(|s| {
-                wallpaper::refresh_wallpaper(s, true);
-            });
+            wallpaper::refresh_wallpaper_async();
 
             let main_hwnd = winmain::create_main_window();
             if main_hwnd.is_null() {

@@ -1,0 +1,162 @@
+/* VIREX Browser 2.0 — motion & micro-interaction layer.
+   Transform/opacity only. Durations follow the product motion spec. */
+
+@keyframes vxTabIn {
+  from { opacity: 0; transform: translateY(4px) scale(.965); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes vxTabOut {
+  to { opacity: 0; transform: translateY(-3px) scale(.95); }
+}
+
+@keyframes vxPageIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes vxPopIn {
+  from { opacity: 0; transform: translateY(-4px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes vxFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Tabs */
+.tab-item {
+  transition-property: background, color, box-shadow, opacity, border-color;
+  transition-duration: 140ms ease;
+}
+
+.tab-item.is-entering {
+  animation: vxTabIn 200ms cubic-bezier(.2, .8, .2, 1) both;
+}
+
+.tab-item.is-closing {
+  animation: vxTabOut 180ms ease-in both;
+  pointer-events: none;
+}
+
+/* Internal pages */
+.page-host.is-entering > * {
+  animation: vxPageIn 200ms ease-out both;
+}
+
+/* Sidebar: width slide plus a subtle opacity response. */
+.sidebar {
+  transition: width 220ms cubic-bezier(.2, .8, .2, 1), opacity 180ms ease;
+}
+
+.sidebar.is-collapsed {
+  opacity: .985;
+}
+
+/* Menus, popovers, find bar and download popover. */
+.menu,
+.menu-sub,
+.suggest-drop,
+.findbar,
+.dl-popover {
+  opacity: 0;
+  transform: translateY(-4px) scale(.985);
+  transform-origin: top left;
+  transition: opacity 180ms ease-out, transform 180ms cubic-bezier(.2, .8, .2, 1);
+}
+
+.menu.is-open,
+.menu-sub.is-open,
+.suggest-drop.is-open,
+.findbar.is-open,
+.dl-popover.is-open {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.menu.is-closing,
+.menu-sub.is-closing,
+.suggest-drop.is-closing,
+.findbar.is-closing,
+.dl-popover.is-closing {
+  opacity: 0;
+  transform: translateY(-4px) scale(.985);
+  transition: opacity 140ms ease-in, transform 140ms ease-in;
+  pointer-events: none;
+}
+
+.findbar {
+  transform-origin: top right;
+}
+
+/* Dialog cards: fade/scale in when the layer opens. */
+.modal {
+  opacity: 0;
+  transform: translateY(8px) scale(.985);
+  transition: opacity 180ms ease-out, transform 200ms cubic-bezier(.2, .8, .2, 1);
+}
+
+.modal-layer.is-open .modal {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.onboarding {
+  animation: vxFadeIn 220ms ease-out both;
+}
+
+/* Press feedback. */
+.btn:active:not(:disabled),
+.icon-btn:active:not(:disabled),
+.chip:active,
+.seg-btn:active,
+.theme-card:active,
+.nt-tile:active,
+.list-row:active,
+.settings-nav-btn:active,
+.menu-item:active:not(:disabled),
+.dl-chip:active {
+  transform: scale(.975);
+}
+
+.btn,
+.icon-btn,
+.chip,
+.seg-btn,
+.theme-card,
+.nt-tile,
+.list-row,
+.settings-nav-btn,
+.menu-item,
+.dl-chip {
+  transition-property: background, border-color, color, box-shadow, opacity, transform;
+  transition-duration: 140ms ease;
+}
+
+/* Hover cues that benefit from a tiny lift, without layout shift. */
+.btn:hover:not(:disabled),
+.icon-btn:hover:not(:disabled),
+.theme-card:hover,
+.nt-tile:hover,
+.settings-nav-btn:hover,
+.dl-chip:hover {
+  transform: translateY(-1px);
+}
+
+/* Toast: keep the existing slide, add a softer exit curve. */
+.toast {
+  transition: opacity 180ms ease, transform 180ms cubic-bezier(.2, .8, .2, 1);
+}
+
+/* Reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

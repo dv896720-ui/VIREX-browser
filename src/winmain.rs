@@ -10,7 +10,7 @@ use std::sync::atomic::Ordering;
 use cef::{ImplBrowser, ImplBrowserHost};
 use windows_sys::Win32::Foundation::{POINT, RECT};
 use windows_sys::Win32::Graphics::Dwm::*;
-use windows_sys::Win32::Graphics::Gdi::ClientToScreen;
+use windows_sys::Win32::Graphics::Gdi::{ClientToScreen, GetMonitorInfoW, MonitorFromWindow, MONITORINFO, MONITOR_DEFAULTTONEAREST};
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::UI::HiDpi::GetDpiForWindow;
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
@@ -145,6 +145,23 @@ unsafe extern "system" fn main_wnd_proc(hwnd: WinHwnd, msg: u32, wp: usize, lp: 
             // Cửa sổ frameless: loại bỏ viền non-client mặc định
             if wp != 0 { 0 } else { DefWindowProcW(hwnd, msg, wp, lp) }
         }
+        WM_GETMINMAXINFO => {
+            // Khi maximize, chỉ chiếm khu vực làm việc của màn hình (không trượt xuống dưới taskbar).
+            let mmi = lp as *mut MINMAXINFO;
+            if !mmi.is_null() {
+                let mon = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+                let mut mi: MONITORINFO = std::mem::zeroed();
+                mi.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
+                if GetMonitorInfoW(mon, &mut mi) != 0 {
+                    let w = mi.rcWork.right - mi.rcWork.left;
+                    let h = mi.rcWork.bottom - mi.rcWork.top;
+                    (*mmi).ptMaxPosition = POINT { x: mi.rcWork.left, y: mi.rcWork.top };
+                    (*mmi).ptMaxSize = POINT { x: w, y: h };
+                    (*mmi).ptMaxTrackSize = POINT { x: w, y: h };
+                }
+            }
+            0
+        }
         WM_NCHITTEST => {
             if IsZoomed(hwnd) != 0 {
                 return HTCLIENT as isize;
@@ -241,12 +258,13 @@ pub fn create_main_window() -> WinHwnd {
             cbClsExtra: 0,
             cbWndExtra: 0,
             hInstance: hinst,
-            hIcon: LoadIconW(std::ptr::null_mut(), IDI_APPLICATION),
+            // IDI_APPLICATION (1) trỏ tới icon VIREX nhúng qua build.rs
+            hIcon: LoadIconW(hinst, IDI_APPLICATION),
             hCursor: LoadCursorW(std::ptr::null_mut(), IDC_ARROW),
             hbrBackground: std::ptr::null_mut(),
             lpszMenuName: std::ptr::null(),
             lpszClassName: class.as_ptr(),
-            hIconSm: std::ptr::null_mut(),
+            hIconSm: LoadIconW(hinst, IDI_APPLICATION),
         };
         RegisterClassExW(&wc);
 

@@ -171,10 +171,7 @@ pub fn present() {
         }
         let fw = guard.w;
         let fh = guard.h;
-        // Chỉ trình bày khi khung hình khớp kích thước client hiện tại (tránh giãn lệch khi đang đổi kích thước)
-        if fw != w || fh != h {
-            return;
-        }
+        // Khung hình CEF được trình bày theo kích thước client hiện tại.
         let mut pguard = match presenter().lock() { Ok(g) => g, Err(p) => p.into_inner() };
         let Some(p) = pguard.as_mut() else {
             return;
